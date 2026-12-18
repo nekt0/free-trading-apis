@@ -36,3 +36,25 @@ test('MCP handshake, search and unknown input handling',()=>{
   assert.equal(JSON.parse(results[2].result.content[0].text).length,6)
   assert.equal(results[3].result.isError,true)
 })
+test('every endpoint has a working README target',()=>{
+  const doc=read('README.md')
+  const ids=[...doc.matchAll(/https:\/\/opentape-nekt0\.vercel\.app\/#([a-z0-9-]+)/g)].map(m=>m[1])
+  assert.deepEqual(new Set(ids),new Set(catalog.map(e=>e.id)))
+  for(const match of doc.matchAll(/href="#([\w-]+)"/g)){
+    assert(doc.toLowerCase().includes('## '+match[1].replaceAll('-',' ')+'\n'),match[1])
+  }
+})
+test('bundled market charts use consistent hourly OHLC series',()=>{
+  const context={window:{}}
+  vm.runInNewContext(read('data.js'),context)
+  const {feed}=context.window.TAPE
+  assert.deepEqual(Object.keys(feed), ['BTC','ETH','SOL','XRP'])
+  for(const {rows, at} of Object.values(feed)){
+    assert.ok(Number.isFinite(Date.parse(at)))
+    assert.equal(rows.length,169)
+    rows.forEach(([t,o,h,l,c],i)=>{
+      if(i)assert.equal(t-rows[i-1][0],3600)
+      assert.ok(h>=Math.max(o,c)&&l<=Math.min(o,c)&&l>0)
+    })
+  }
+})

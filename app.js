@@ -1,7 +1,9 @@
 'use strict'
 const $ = id=>document.getElementById(id)
-const {endpoints,chart} = window.TAPE
+const {endpoints} = window.TAPE
 const icons = {
+ x:'<path fill="currentColor" stroke="none" d="M18.9 2H22l-7.2 8.25L23.3 22h-6.64l-5.2-6.8L5.5 22H2.3l7.67-8.8L1.7 2h6.8l4.69 6.2zm-1.17 18h1.85L7.49 3.89H5.52Z"/>',
+ play:'<circle cx="12" cy="12" r="9.25"/><path d="M10 8.5v7l5.5-3.5Z" fill="currentColor" stroke="none"/>',
  save:'<path d="M6 4a1 1 0 011-1h10a1 1 0 011 1v17l-6-4-6 4Z"/>',
  git:'<path fill="currentColor" stroke="none" d="M12 1a11 11 0 00-3.47 21.44c.55.1.75-.24.75-.53v-2.1c-3.06.67-3.7-1.29-3.7-1.29-.5-1.27-1.22-1.61-1.22-1.61-1-.68.07-.67.07-.67 1.1.08 1.69 1.14 1.69 1.14.98 1.68 2.57 1.2 3.2.91.1-.71.39-1.2.7-1.48-2.44-.28-5-1.22-5-5.44 0-1.2.43-2.18 1.13-2.95-.11-.28-.49-1.4.11-2.91 0 0 .93-.3 3.03 1.13a10.7 10.7 0 015.51 0c2.11-1.43 3.03-1.13 3.03-1.13.6 1.51.22 2.63.11 2.91a4.24 4.24 0 011.14 2.95c0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.07c0 .3.2.64.76.53A11 11 0 0012 1Z"/>',
  up:'<path d="m6 18 12-12M6 6h12v12"/>',down:'<path d="m6 9 6 6 6-6"/>',
@@ -29,23 +31,18 @@ function badge(v){
  const [bg,d]=badges[v]
  return '<span aria-hidden="true" class="logo" style="background:'+bg+'">'+(d.startsWith('<')?'<svg viewBox="0 0 24 24">'+d+'</svg>':d)+'</span>'
 }
-function paintChart(rows,at,live=false){
- const prices=rows.flatMap(d=>d.slice(1)),min=Math.min(...prices),max=Math.max(...prices)
- const y=v=>222-(v-min)/(max-min||1)*190
- const last=rows.at(-1)[4],Y=y(last)
- let s='<defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#49e8b6" stop-opacity=".14"/><stop offset="1" stop-color="#49e8b6" stop-opacity="0"/></linearGradient></defs>'
- for(let i=0;i<10;i++)s+='<path stroke="#879a9b" opacity=".105" d="M'+(i*65)+' 12v226 M0 '+(i*24+23)+'h660" />'
- let coords=[]
- rows.forEach(([t,o,h,l,c],i)=>{
-  const x=8+i*573/(rows.length-1),color=c>=o?'#5ce7b7':'#647a88'
-  coords.push(x+','+y(c))
-  s+='<path stroke="'+color+'" stroke-width="1.15" d="M'+x+' '+y(h)+'V'+y(l)+'"/><rect rx=".75" x="'+(x-2.85)+'" y="'+y(Math.max(o,c))+'" width="5.7" height="'+Math.max(1.8,Math.abs(y(c)-y(o)))+'" fill="'+color+'"/>'
- })
- s+='<polygon points="8,240 '+coords.join(' ')+' 581,240" fill="url(#area)"/><path d="M0 '+Y+'H600" stroke="#73ffd2" stroke-dasharray="3 4" opacity=".52"/><rect x="594" y="'+(Y-11)+'" width="76" height="22" rx="4" fill="#64ecbd"/><text x="632" y="'+(Y+4)+'" fill="#10211a" text-anchor="middle" font-family="Consolas,monospace" font-size="12" font-weight="bold">'+last.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+'</text>'
- $('chart').innerHTML=s
- $('chartinfo').textContent='BTC-USD  /  1H  ·  COINBASE  ·  '+(live?'':'SNAPSHOT  ')+at.slice(0,16).replace('T',' ')+' UTC'
+$('watch').onclick=()=>{
+ $('movie').showModal()
+ const clip=$('movie').querySelector('video')
+ clip.currentTime=0
+ clip.play().catch(()=>{})
 }
-paintChart(chart.series,chart.at)
+$('movie').onclose=()=>$('movie').querySelector('video').pause()
+for(const modal of document.querySelectorAll('dialog'))modal.addEventListener('click',e=>{
+ if(e.target!==modal)return
+ const rect=modal.getBoundingClientRect()
+ if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)modal.close()
+})
 const mobile=matchMedia('(max-width:760px)')
 let saved=new Set()
 try{saved=new Set(JSON.parse(localStorage.getItem('opentape')||'[]').filter(id=>endpoints.some(e=>e.id===id)))}catch{}
@@ -54,7 +51,7 @@ let timer,request
 function toast(message){
  const t=$('toast')
  t.textContent=message
- if($('connect').open)$('connect').append(t);else document.body.append(t)
+ ;(document.querySelector('dialog[open]')||document.body).append(t)
  t.className='visible';clearTimeout(timer);timer=setTimeout(()=>t.className='',1900)
 }
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -83,9 +80,10 @@ function showDetails(){
  '<div class="codebox"><div class="tabs" id="tabs"></div><pre id="code"></pre></div>'+
  '<button class="primary" id="run">'+icon('run')+'Run request</button>'+
  '<div class="resp"><div class="resphead">Response <small id="status" role="status"></small><span id="jsoncopy"></span></div><div class="hint" id="hint"><code>'+esc(e.field)+'</code>'+e.guide+'</div><pre hidden id="result" tabindex="0"></pre></div>'+
- '<div class="bottom"><button data-copy="prompt" id="copyai">'+icon('terminal')+'Copy AI prompt</button><button data-copy="share">'+icon('link')+'Share</button><span>Checked '+e.checked.slice(0,10)+'</span></div>'
+ '<div class="bottom"><button data-copy="prompt" id="copyai">'+icon('terminal')+'Copy prompt</button><button data-copy="share">'+icon('link')+'Share</button><span>Public GET</span></div>'
  $('prompt').textContent=prompt(e)
  showCode()
+ $('details').scrollTop=0
  $('run').onclick=run
 }
 function setHash(id){
@@ -109,6 +107,10 @@ function render(scroll=false){
  if(mobile.matches)$('row-'+selected.id).after(details)
  if(details.dataset.item!==selected.id){details.dataset.item=selected.id;showDetails()}
  if(scroll&&mobile.matches)$('row-'+selected.id).scrollIntoView({block:'start'})
+ if(scroll&&!mobile.matches&&location.hash){
+  const row=$('row-'+selected.id), rect=row.getBoundingClientRect()
+  if(rect.bottom>innerHeight||rect.top<0)row.scrollIntoView({block:'center'})
+ }
 }
 let responseText=''
 async function run(){
@@ -127,7 +129,7 @@ async function run(){
   result.innerHTML=highlight(responseText.slice(0,5000))+(responseText.length>5000?'\n… Preview limited. Copy for full JSON.':'')
   status.textContent=res.status+' OK · '+Math.round(performance.now()-start)+' ms'
   $('jsoncopy').innerHTML=copyButton('json','full JSON')
-  if(e.id==='btc-candles'&&data.length>=66)paintChart(data.slice(0,66).reverse().map(([t,l,h,o,c])=>[t,o,h,l,c]),new Date().toISOString(),true)
+  if(e.id==='btc-candles')window.updateMarket('BTC',data)
  }catch(err){
   status.className='failed';status.textContent=ctrl.signal.aborted?'Timed out':err instanceof TypeError?'Network error':err.message
   result.textContent='Could not retrieve data from '+e.provider+'. Check provider availability or try the cURL command in a terminal.'
@@ -141,12 +143,12 @@ $('query').oninput=$('provider').onchange=()=>render()
 $('saved').onclick=()=>{onlySaved=!onlySaved;cat='All';$('query').value='';$('provider').value='';render()}
 $('path').oninput=()=>{$('config').textContent=JSON.stringify({mcpServers:{opentape:{command:'node',args:[$('path').value.trim()||$('path').placeholder,'mcp']}}},null,2)}
 $('agent').onclick=()=>{$('path').oninput();$('prompt').textContent=prompt(selected);$('connect').showModal()}
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!$('connect').open&&e.target!==$('query')){e.preventDefault();$('query').focus()}})
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!document.querySelector('dialog[open]')&&e.target!==$('query')){e.preventDefault();$('query').focus()}})
 document.addEventListener('click',async event=>{
  const el=event.target.closest('button')
  if(!el)return
  const d=el.dataset
- if('close' in d)$('connect').close()
+ if('close' in d)el.closest('dialog').close()
  if('collapse' in d){collapsed=true;setHash('');render()}
  if('reset' in d)reset()
  if(d.cat){cat=d.cat;render()}
@@ -161,7 +163,7 @@ document.addEventListener('click',async event=>{
  }
  if(d.lang){lang=d.lang;showCode()}
  if(d.copy){
-  const value=d.copy==='share'?(location.protocol==='file:'?'https://github.com/nekt0/free-trading-apis#'+selected.id:location.href.split('#')[0]+'#'+selected.id):d.copy==='json'?responseText:$(d.copy).textContent
+  const value=d.copy==='share'?(location.protocol==='file:'?'https://opentape-nekt0.vercel.app/#'+selected.id:location.href.split('#')[0]+'#'+selected.id):d.copy==='json'?responseText:$(d.copy).textContent
   try{
    await navigator.clipboard.writeText(value)
    const old=el.innerHTML
@@ -172,3 +174,4 @@ document.addEventListener('click',async event=>{
 mobile.addEventListener('change',()=>{collapsed=false;render()})
 window.addEventListener('hashchange',()=>{const e=endpoints.find(e=>e.id===location.hash.slice(1));if(e){selected=e;collapsed=false;reset();render(true)}})
 render(!!location.hash)
+if(location.hash&&!mobile.matches&&endpoints.indexOf(selected)<5)document.querySelector('.desk').scrollIntoView({block:'start'})

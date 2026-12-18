@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 // OpenTape. Node.js 20+, no dependencies.
+import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url), 'utf8'))
@@ -14,7 +16,7 @@ function validate(e, data) {
   const field = e.field === '$' ? data : e.field.match(/\w+/g).reduce((v,k)=>v?.[k],data)
   if (field == null || field === '') throw Error('Missing field '+e.field)
 }
-async function get(id) {
+export async function get(id) {
   const e = index.get(id)
   if (!e) throw Error('Unknown endpoint. Run node tape.mjs list')
   const response = await fetch(e.url, {
@@ -111,6 +113,7 @@ async function check(){
   console.log(ok+'/'+catalog.length+' endpoints returned the expected field')
   if(ok!==catalog.length)process.exitCode=1
 }
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 const [command='help',...args]=process.argv.slice(2)
 try{
   if(command==='mcp')await serve()
@@ -119,3 +122,4 @@ try{
   else if(command==='get')console.log(JSON.stringify(await get(args[0]),null,2))
   else console.log('node tape.mjs list [query] | get <id> | check | mcp')
 }catch(err){console.error(err.message);process.exitCode=1}
+}
