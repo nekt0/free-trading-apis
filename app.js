@@ -16,20 +16,27 @@ const icons = {
 const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>'
 const icon=name=>'<i data-i="'+name+'">'+svg(name)+'</i>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=svg(el.dataset.i))
+const exchanges=['Coinbase','Binance','Kraken','OKX','Deribit','Bitstamp']
+const feeds=['DefiLlama','mempool.space','Blockstream','CoinPaprika','Alternative.me','ECB']
+const sources=[...exchanges,...feeds]
+const providerLink=name=>'provider/'+name.toLowerCase().replaceAll('.','-')
 const badges={
- Coinbase:['#185aff','<circle cx="12" cy="12" r="10" fill="white"/><rect x="8" y="8" width="8" height="8" rx="1.4" fill="#185aff"/>'],
- Kraken:['#7044ef','<path fill="white" d="M2 12a10 10 0 0 1 20 0v6a1.6 1.6 0 0 1-3.2 0v-5h-1v5a1.6 1.6 0 0 1-3.2 0v-5h-1v5a1.6 1.6 0 0 1-3.2 0v-5h-1v5a1.6 1.6 0 0 1-3.2 0v-5h-1v5A1.6 1.6 0 0 1 2 18Z"/>'],
- OKX:['#020303','<path fill="#fafafa" d="M1 2h7v7H1zm14 0h7v7h-7zM8 9h7v7H8zm-7 7h7v7H1zm14 0h7v7h-7z"/>'],
- Deribit:['#103d39','<path fill="#35e6c0" d="M2 3h12l7 7H9zM2 21h12l7-7H9z"/>'],
- Binance:['#2b2515','<path fill="#ffce41" d="m12 0 7 7-3 3-4-4-4 4-3-3zm0 24-7-7 3-3 4 4 4-4 3 3zM0 12l3-3 3 3-3 3zm18 0 3-3 3 3-3 3zm-9 0 3-3 3 3-3 3z"/>'],
+ Coinbase:['#3975ff','<circle cx="12" cy="12" r="11.6" fill="currentColor"/><rect x="7.65" y="7.65" width="8.7" height="8.7" rx="1.6" fill="#fff"/>'],
+ Kraken:['#9574ff','<path fill="currentColor" d="M1 13a11 11 0 1 1 22 0v6a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5A1.7 1.7 0 0 1 1 19Z"/>'],
+ OKX:['#f0f4ff','<path fill="currentColor" d="M1 1h7v7H1zm15 0h7v7h-7zM8.5 8.5h7v7h-7zM1 16h7v7H1zm15 0h7v7h-7z"/>'],
+ Deribit:['#3cd0b9','<path d="M2 6h13a6 6 0 0 1 0 12H2M7 1v5m5-5v5M7 9v6m5-6v6M7 18v5m5-5v5" fill="none" stroke="currentColor" stroke-width="3.25"/>'],
+ Binance:['#f5bf24','<path fill="currentColor" d="m12 0 7 7-3 3-4-4-4 4-3-3zm0 24-7-7 3-3 4 4 4-4 3 3zM0 12l3-3 3 3-3 3zm18 0 3-3 3 3-3 3zm-9 0 3-3 3 3-3 3z"/>'],
+ Bitstamp:['#83e4b6','<path fill="currentColor" d="M1 2h12q8 0 8 5 0 3-3.1 4.5Q22 13 22 16q0 6-8.5 6H1v-3h3V5H1zm7.7 3.4v4.7H13c2 0 3-1 3-2.4s-1-2.3-3-2.3zm0 8v5.2h4.6c2.6 0 3.6-1.1 3.6-2.6 0-1.6-1-2.6-3.6-2.6z"/>'],
  DefiLlama:['#183155','<path fill="#6dafff" d="M3 2h3l3 6h6l3-6h3v12l-4 7H7l-4-7z"/><path fill="#daeeff" d="m7 14 5-3 5 3-1 5H8Z"/><path fill="#183155" d="M10 14h4l-2 2z"/>'],
  'Alternative.me':['#392b16','<path stroke="#ffbe60" fill="none" stroke-width="2.5" d="M3 18a10 10 0 0 1 18 0M12 17l5-8"/><circle cx="12" cy="17" r="2.5" fill="#ffbe60"/>'],
  'mempool.space':['#17304b','<path fill="#66acff" d="M2 7h5v13H2zm7 4h5v9H9zm7-8h5v17h-5z"/>'],
- Blockstream:['#0d3449','B'],ECB:['#263b72','€'],CoinPaprika:['#9b3849','P'],Bitstamp:['#0e7448','b']
+ Blockstream:['#103145','<path d="m12 2 9 5-9 5-9-5zm-9 9 9 5 9-5m-18 4 9 5 9-5" stroke="#77d0ff" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7" fill="none"/>'],
+ ECB:['#182849','<circle cx="12" cy="12" r="9.3" stroke="#f3d575" stroke-width="1.8" stroke-linecap="round" stroke-dasharray=".1 4.77" fill="none"/><path d="M15.5 7.8c-7.8-4-7.8 12.4 0 8.4M7 10.6h6.5M7 13.4h5.7" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/>'],
+ CoinPaprika:['#421b26','<path fill="#ff6b78" d="M16 6c2 0 4 1 4 4 0 6-8 11-18 10 6-2 9-5 9-10 0-2 2-4 5-4Z"/><path d="M13 7c1-2 5-2 6 0m-3-1 2-4" fill="none" stroke="#83e3b2" stroke-linecap="round" stroke-width="2"/>']
 }
 function badge(v){
- const [bg,d]=badges[v]
- return '<span aria-hidden="true" class="logo" style="background:'+bg+'">'+(d.startsWith('<')?'<svg viewBox="0 0 24 24">'+d+'</svg>':d)+'</span>'
+ const [color,d]=badges[v],bg=exchanges.includes(v)?'transparent':color
+ return '<span aria-hidden="true" class="logo" style="background:'+bg+';color:'+(exchanges.includes(v)?color:'white')+'">'+(d.startsWith('<')?'<svg viewBox="0 0 24 24">'+d+'</svg>':d)+'</span>'
 }
 $('watch').onclick=()=>{
  $('movie').showModal()
@@ -46,7 +53,8 @@ for(const modal of document.querySelectorAll('dialog'))modal.addEventListener('c
 const mobile=matchMedia('(max-width:760px)')
 let saved=new Set()
 try{saved=new Set(JSON.parse(localStorage.getItem('opentape')||'[]').filter(id=>endpoints.some(e=>e.id===id)))}catch{}
-let cat='All',onlySaved=false,lang='Python',selected=endpoints.find(e=>e.id===location.hash.slice(1))||endpoints[0],collapsed=mobile.matches&&!location.hash
+let cat='All',onlySaved=false,lang='Python',selected=endpoints[0],collapsed=mobile.matches
+let provider=selected.provider,view='Exchanges'
 let timer,request
 function toast(message){
  const t=$('toast')
@@ -75,7 +83,7 @@ function showCode(){
 function showDetails(){
  request?.abort()
  const e=selected
- $('details').innerHTML='<div class="sidehead">'+badge(e.provider)+'<h2>'+e.name+'</h2><a class="docs" target="_blank" rel="noopener" href="'+e.docs+'">Docs '+icon('up')+'</a><button class="mobile" data-collapse aria-label="Close details">'+icon('close')+'</button></div><p>'+e.description+'</p>'+
+ $('details').innerHTML='<div class="sidehead"><div class="request-title"><span>'+e.provider+' <b>/</b> '+e.category+'</span><h2>'+e.name+'</h2></div><a class="docs" target="_blank" rel="noopener" href="'+e.docs+'">Docs '+icon('up')+'</a><button class="mobile" data-collapse aria-label="Close details">'+icon('close')+'</button></div><p>'+e.description+'</p>'+
  '<div class="url"><span>GET</span><a href="'+e.url+'" title="'+e.url+'" id="endpoint" target="_blank" rel="noopener">'+esc(e.url)+'</a>'+copyButton('endpoint','URL')+'</div>'+
  '<div class="codebox"><div class="tabs" id="tabs"></div><pre id="code"></pre></div>'+
  '<button class="primary" id="run">'+icon('run')+'Run request</button>'+
@@ -89,20 +97,69 @@ function showDetails(){
 function setHash(id){
  try{history.replaceState(null,'',location.pathname+location.search+(id?'#'+id:''))}catch{location.hash=id}
 }
+const glyphs={
+ candles:'<path d="M6 2v5m0 8v5M3.5 7h5v8h-5zM17 4v6m0 9v3m-2.5-12h5v9h-5z"/>',
+ depth:'<path d="M3 5h11m-4 5h11M3 15h8m-4 5h14"/>',
+ series:'<path d="M2 13h4l3-9 5 16 3-10 2 3h3"/>',
+ stats:'<path d="M4 20V10m5 10V4m6 16v-7m5 7V7"/>',
+ trades:'<path d="M3 7h17l-4-4m5 14H4l4 4"/>',
+ rate:'<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M4 20 20 4"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/>'
+}
+Object.assign(icons,glyphs)
+function dataIcon(id){
+ if(/candles/.test(id))return 'candles'
+ if(/depth|best-bid|contracts|pair|chains/.test(id))return 'depth'
+ if(/trades|minute|spreads/.test(id))return 'trades'
+ if(/funding|volatility|difficulty|fees/.test(id))return 'rate'
+ if(/stats|interest|global|hashrate|height|bitcoin|sentiment/.test(id))return 'stats'
+ if(/ethereum|solana/.test(id))return 'clock'
+ return 'series'
+}
+const groupOf=p=>exchanges.includes(p)?'Exchanges':'Data sources'
+function entry(e,opened){
+ const active=Boolean(e===selected&&opened)
+ return '<div class="entry '+(active?'active':'')+'" id="row-'+e.id+'">'+
+  '<button class="endpoint" aria-pressed="'+active+'" data-id="'+e.id+'">'+icon(dataIcon(e.id))+esc(e.name)+'</button>'+
+  '<span class="tag '+e.category.toLowerCase()+'">'+e.category+'</span>'+
+  '<button class="bookmark" data-save="'+e.id+'" aria-pressed="'+saved.has(e.id)+'" aria-label="Save '+e.provider+' '+e.name+'">'+icon('save')+'</button></div>'
+}
 function render(scroll=false){
- const q=$('query').value.toLowerCase().trim().split(/\s+/),p=$('provider').value
- const hits=endpoints.filter(e=>(!onlySaved||saved.has(e.id))&&(cat==='All'||e.category===cat)&&(!p||p===e.provider)&&q.every(w=>[e.id,e.provider,e.name,e.description,e.category,e.url,e.guide].join(' ').toLowerCase().includes(w)))
+ const query=$('query').value.toLowerCase().trim(), terms=query.split(/\s+/)
+ const hits=endpoints.filter(e=>(!onlySaved||saved.has(e.id))&&(cat==='All'||e.category===cat)&&terms.every(w=>[e.id,e.provider,e.name,e.description,e.category,e.url,e.guide].join(' ').toLowerCase().includes(w)))
+ const grouped=new Map(sources.map(p=>[p,hits.filter(e=>e.provider===p)]).filter(([,rows])=>rows.length))
+ const available=[...grouped.keys()]
+ const browsing=!query&&!onlySaved
+ if(browsing&&view!=='All'&&!available.some(p=>groupOf(p)===view)&&available.length)view=groupOf(available[0])
+ const showAll=!browsing||view==='All'
+ const visible=showAll?available:available.filter(p=>groupOf(p)===view)
+ if(!visible.includes(provider))provider=visible[0]||''
+ const rows=showAll?hits:(grouped.get(provider)||[])
+ if(!rows.includes(selected)){
+  selected=rows[0]||endpoints[0]
+  collapsed=mobile.matches
+  setHash('')
+ }
+ if(showAll&&rows.length)provider=selected.provider
+ const opened=rows.length&&!(mobile.matches&&collapsed)
  $('savedcount').textContent=saved.size
  $('saved').setAttribute('aria-pressed',onlySaved)
- $('count').textContent=hits.length
- $('providerlabel').textContent=p||'All providers'
  $('filters').innerHTML=['All','Spot','Futures','On-chain','DeFi','Insights'].map(n=>'<button data-cat="'+n+'" aria-pressed="'+(cat===n)+'">'+n+'</button>').join('')
+ const head=$('browse')
+ head.innerHTML=browsing?['Exchanges','Data sources','All'].map(name=>{
+   const count=name==='All'?hits.length:available.filter(p=>groupOf(p)===name).length
+   return '<button data-view="'+name+'" aria-pressed="'+(view===name)+'" '+(!count?'disabled':'')+'>'+(name==='All'?'All endpoints':name)+' <span>'+count+'</span></button>'
+ }).join(''):'<strong>'+(onlySaved?'Saved':'Search results')+' <span>'+hits.length+'</span></strong><button data-reset>Clear '+icon('close')+'</button>'
+ $('venues').hidden=showAll
+ $('venues').innerHTML=showAll?'':visible.map(p=>'<button data-venue="'+p+'" aria-pressed="'+(provider===p)+'" title="'+p+' · '+grouped.get(p).length+' requests">'+badge(p)+'<span>'+p+'</span></button>').join('')
+ $('summary').textContent=showAll?hits.length+' results':provider+' · '+rows.length+' endpoints'
  const details=$('details')
- if(!hits.includes(selected)){selected=hits[0]||endpoints[0];setHash('');collapsed=mobile.matches}
- const opened=hits.length&&!(mobile.matches&&collapsed)
  details.hidden=!opened
- if(details.parentElement===$('list'))document.querySelector('.desk').append(details)
- $('list').innerHTML=hits.map(e=>'<div class="entry '+(e===selected&&opened?'active':'')+'" id="row-'+e.id+'"><button class="endpoint" aria-pressed="'+!!(e===selected&&opened)+'" data-id="'+e.id+'">'+badge(e.provider)+e.name+'</button><span class="source">'+e.provider+'</span><span class="tag '+e.category.toLowerCase()+'">'+e.category+'</span><button class="bookmark" data-save="'+e.id+'" aria-pressed="'+saved.has(e.id)+'" aria-label="Save '+e.provider+' '+e.name+'">'+icon('save')+'</button></div>').join('')||'<div class="empty">'+(onlySaved&&!saved.size?'Use the bookmark icon to save an endpoint.':'No matching endpoints.')+'<button data-reset>Show all endpoints</button></div>'
+ if($('list').contains(details))document.querySelector('.desk').append(details)
+ const pack=p=>grouped.get(p).map(e=>entry(e,opened)).join('')
+ $('list').innerHTML=!rows.length?'<div class="empty">'+(onlySaved&&!saved.size?'Use the bookmark icon to save an endpoint.':'No matching endpoints.')+'<button data-reset>Show all endpoints</button></div>':
+  showAll?available.map(p=>'<section class="group"><h3>'+badge(p)+p+' <small>'+grouped.get(p).length+'</small></h3>'+pack(p)+'</section>').join(''):
+  '<div class="collection"><span>'+rows.length+(rows.length===1?' endpoint':' endpoints')+'</span><button data-copy="provider" aria-label="Copy link to '+provider+'">'+icon('link')+'Copy link</button></div>'+pack(provider)
  if(!opened){request?.abort();return}
  if(mobile.matches)$('row-'+selected.id).after(details)
  if(details.dataset.item!==selected.id){details.dataset.item=selected.id;showDetails()}
@@ -111,6 +168,18 @@ function render(scroll=false){
   const row=$('row-'+selected.id), rect=row.getBoundingClientRect()
   if(rect.bottom>innerHeight||rect.top<0)row.scrollIntoView({block:'center'})
  }
+}
+function route(){
+ const hash=location.hash.slice(1)
+ const item=endpoints.find(e=>e.id===hash)
+ const p=sources.find(n=>providerLink(n)===hash)
+ clearFilters()
+ selected=item||endpoints.find(e=>e.provider===p)||endpoints[0]
+ provider=selected.provider
+ view=groupOf(provider)
+ collapsed=mobile.matches&&!item
+ render(!!item)
+ if(p||item&&!mobile.matches)document.querySelector('.tools').scrollIntoView({block:'start'})
 }
 let responseText=''
 async function run(){
@@ -137,10 +206,17 @@ async function run(){
   clearTimeout(timeout);runBtn.disabled=false;runBtn.innerHTML=icon('run')+'Run request';result.hidden=false
  }
 }
-function reset(){cat='All';onlySaved=false;$('query').value='';$('provider').value='';render()}
-for(const p of [...new Set(endpoints.map(e=>e.provider))].sort())$('provider').add(new Option(p,p))
-$('query').oninput=$('provider').onchange=()=>render()
-$('saved').onclick=()=>{onlySaved=!onlySaved;cat='All';$('query').value='';$('provider').value='';render()}
+function clearFilters(){cat='All';onlySaved=false;$('query').value=''}
+function reset(){clearFilters();view='All';setHash('');render()}
+$('query').oninput=()=>{setHash('');render()}
+$('saved').onclick=()=>{
+ const enable=!onlySaved
+ clearFilters()
+ onlySaved=enable
+ view=groupOf(selected.provider)
+ setHash('');render()
+ document.querySelector('.tools').scrollIntoView({block:'start'})
+}
 $('path').oninput=()=>{$('config').textContent=JSON.stringify({mcpServers:{opentape:{command:'node',args:[$('path').value.trim()||$('path').placeholder,'mcp']}}},null,2)}
 $('agent').onclick=()=>{$('path').oninput();$('prompt').textContent=prompt(selected);$('connect').showModal()}
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!document.querySelector('dialog[open]')&&e.target!==$('query')){e.preventDefault();$('query').focus()}})
@@ -151,10 +227,22 @@ document.addEventListener('click',async event=>{
  if('close' in d)el.closest('dialog').close()
  if('collapse' in d){collapsed=true;setHash('');render()}
  if('reset' in d)reset()
- if(d.cat){cat=d.cat;render()}
+ if(d.cat){cat=d.cat;setHash('');render();$('filters').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
+ if(d.view){
+  view=d.view
+  setHash('');render()
+  $('browse').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+ }
+ if(d.venue){
+  provider=d.venue
+  collapsed=mobile.matches
+  render()
+  setHash(cat==='All'?providerLink(provider):selected.id)
+  $('venues').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+ }
  if(d.id){
   collapsed=mobile.matches&&selected.id===d.id&&!collapsed
-  selected=endpoints.find(e=>e.id===d.id);setHash(collapsed?'':d.id);render(true)
+  selected=endpoints.find(e=>e.id===d.id);provider=selected.provider;setHash(collapsed?'':d.id);render(true)
  }
  if(d.save){
   if(saved.has(d.save))saved.delete(d.save);else saved.add(d.save)
@@ -163,7 +251,8 @@ document.addEventListener('click',async event=>{
  }
  if(d.lang){lang=d.lang;showCode()}
  if(d.copy){
-  const value=d.copy==='share'?(location.protocol==='file:'?'https://opentape-nekt0.vercel.app/#'+selected.id:location.href.split('#')[0]+'#'+selected.id):d.copy==='json'?responseText:$(d.copy).textContent
+  const base=location.protocol==='file:'?'https://opentape-nekt0.vercel.app/':location.href.split('#')[0]
+  const value=d.copy==='provider'?base+'#'+providerLink(provider):d.copy==='share'?base+'#'+selected.id:d.copy==='json'?responseText:$(d.copy).textContent
   try{
    await navigator.clipboard.writeText(value)
    const old=el.innerHTML
@@ -172,6 +261,5 @@ document.addEventListener('click',async event=>{
  }
 })
 mobile.addEventListener('change',()=>{collapsed=false;render()})
-window.addEventListener('hashchange',()=>{const e=endpoints.find(e=>e.id===location.hash.slice(1));if(e){selected=e;collapsed=false;reset();render(true)}})
-render(!!location.hash)
-if(location.hash&&!mobile.matches&&endpoints.indexOf(selected)<5)document.querySelector('.desk').scrollIntoView({block:'start'})
+window.addEventListener('hashchange',route)
+route()

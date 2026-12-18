@@ -13,7 +13,7 @@
 <meta property="og:image" content="https://opentape-nekt0.vercel.app/social.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="OpenTape trading data toolkit for Python, JavaScript, cURL and MCP">
+<meta property="og:image:alt" content="Free Trading APIs by @Nekt_0. Coinbase, Binance, Kraken, OKX, Deribit and Bitstamp.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:creator" content="@Nekt_0">
 <link rel="preload" as="image" href="assets/earth.webp">
@@ -45,13 +45,15 @@
 <div class="stripnote"><span id="feedtime"></span><span>Coinbase Exchange · 1h candles</span></div>
 </section>
 <section class="tools" aria-label="Find endpoints">
-<label class="search"><i data-i="search"></i><input type="search" placeholder="Search endpoints or providers..." aria-label="Search endpoints or providers" id="query" autocomplete="off"><kbd>/</kbd></label>
+<label class="search"><i data-i="search"></i><input type="search" placeholder="Search all 42 endpoints or providers…" aria-label="Search endpoints or providers" id="query" autocomplete="off"><kbd>/</kbd></label>
 <div class="filters" id="filters"></div>
-<label class="provider"><i data-i="filter"></i><span id="providerlabel">All providers</span><i data-i="down"></i><select id="provider" aria-label="Filter by provider"><option value="">All providers</option></select></label>
+
 </section>
 <section class="desk">
 <div class="library">
-<div class="tablehead"><div>Endpoint <span id="count"></span></div><div>Provider</div><div>Category</div></div>
+<div class="browser-head" id="browse" aria-label="Browse providers"></div>
+<div id="venues"></div>
+<div id="summary" role="status"></div>
 <div id="list"></div>
 </div>
 <aside id="details" aria-label="Request playground"></aside>

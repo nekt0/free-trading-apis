@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://opentape-nekt0.vercel.app/"><img src="social.png" width="100%" alt="Free Trading APIs · OpenTape by @Nekt_0"></a>
+  <a href="https://opentape-nekt0.vercel.app/"><img src="social.png" width="100%" alt="Free Trading APIs by @Nekt_0 · Coinbase, Binance, Kraken, OKX, Deribit and Bitstamp"></a>
 </p>
 
 <p align="center">
@@ -8,7 +8,8 @@
   <a href="#walkthrough"><b>🎬 Video</b></a> &nbsp;·&nbsp;
   <a href="#markets"><b>📈 Markets</b></a> &nbsp;·&nbsp;
   <a href="#examples"><b>💻 Examples</b></a> &nbsp;·&nbsp;
-  <a href="#catalog"><b>📚 Catalog</b></a> &nbsp;·&nbsp;
+  <a href="#exchanges"><b>🏦 Exchanges</b></a> &nbsp;·&nbsp;
+  <a href="#data-sources"><b>📡 Data sources</b></a> &nbsp;·&nbsp;
   <a href="#mcp"><b>🔌 MCP</b></a> &nbsp;·&nbsp;
   <a href="#checks"><b>🧪 Checks</b></a>
 </p>
@@ -48,14 +49,18 @@ node tape.mjs get depth
 
 ## Walkthrough
 
+Watch how to go from a chart to a working market data request. Open the BTC chart, switch from Coinbase to Binance, then choose **OKX → Futures → Perpetual funding rate**. The response shows the rate and the time it applies to.
+
 [![OpenTape in action. Open a chart, filter futures, run a funding request and connect MCP.](assets/tour.gif)](https://opentape-nekt0.vercel.app/assets/opentape.mp4)
 
 <p align="center">
-  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><b>▶ Watch the 23-second video</b></a> &nbsp;·&nbsp;
+  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><b>▶ Watch the 26-second video</b></a> &nbsp;·&nbsp;
   <a href="https://opentape-nekt0.vercel.app/"><b>Open the playground ↗</b></a>
 </p>
 
-Click a price to inspect hourly candles over 24 hours, three days or seven days. Press `/` to search, select a provider and click **Run request**. Copy the response or switch between **Python**, **JavaScript** and **cURL**. Bookmarks stay in your browser.
+**Try it yourself** with [OKX funding](https://opentape-nekt0.vercel.app/#funding). Click **Run request** and find `fundingRate` in the JSON. Multiply the decimal by 100 to display it as a percentage. Switch between Python, JavaScript and cURL to bring the same request into your code.
+
+Use **Copy link** to share a whole exchange. Use **Share** in the request panel for a single endpoint. Bookmarks stay in your browser.
 
 ## Markets
 
@@ -119,22 +124,31 @@ node examples/range.mjs
 
 [![OpenTape market strip, endpoint search and request editor](preview.png)](https://opentape-nekt0.vercel.app/)
 
-Choose a provider for its documentation or a request to open it directly in the playground. The [JSON catalog](catalog.json) includes a URL, an expected field, a parsing note and the last check for each entry.
+Pick **Exchanges** for venue-specific prices and derivatives, or **Data sources** for on-chain activity, DeFi and economic indicators. **All endpoints** groups every request by provider. Press `/` to search across both sections.
 
-| Provider | Requests | Data |
-| --- | ---: | --- |
-| [Coinbase](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles) | 5 | [BTC / USD candles](https://opentape-nekt0.vercel.app/#btc-candles) · [BTC / USD ticker](https://opentape-nekt0.vercel.app/#ticker) · [Best bid & ask](https://opentape-nekt0.vercel.app/#best-bid-ask) · [BTC / USD daily stats](https://opentape-nekt0.vercel.app/#stats) · [BTC / USD trades](https://opentape-nekt0.vercel.app/#trades) |
-| [OKX](https://www.okx.com/docs-v5/en/) | 7 | [Perpetual funding rate](https://opentape-nekt0.vercel.app/#funding) · [BTC open interest](https://opentape-nekt0.vercel.app/#interest) · [BTC / USDT candles](https://opentape-nekt0.vercel.app/#okx-candles) · [Five-level order book](https://opentape-nekt0.vercel.app/#okx-depth) · [BTC / USDT prints](https://opentape-nekt0.vercel.app/#okx-trades) · [BTC perpetual mark price](https://opentape-nekt0.vercel.app/#mark) · [BTC / USDT ticker](https://opentape-nekt0.vercel.app/#okx-ticker) |
-| [Kraken](https://docs.kraken.com/api/docs/rest-api/get-ohlc-data/) | 6 | [BTC / USD order book](https://opentape-nekt0.vercel.app/#depth) · [BTC / USD quotes](https://opentape-nekt0.vercel.app/#kraken-ticker) · [Hourly OHLC & VWAP](https://opentape-nekt0.vercel.app/#kraken-candles) · [Recent spot prints](https://opentape-nekt0.vercel.app/#kraken-trades) · [Bid-ask history](https://opentape-nekt0.vercel.app/#spreads) · [BTC pair metadata](https://opentape-nekt0.vercel.app/#pair) |
-| [Deribit](https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_instrument) | 6 | [BTC perpetual summary](https://opentape-nekt0.vercel.app/#perpetual) · [BTC historical volatility](https://opentape-nekt0.vercel.app/#volatility) · [Bitcoin index price](https://opentape-nekt0.vercel.app/#index) · [Perpetual order book](https://opentape-nekt0.vercel.app/#perp-depth) · [Perpetual trades](https://opentape-nekt0.vercel.app/#perp-trades) · [BTC futures contracts](https://opentape-nekt0.vercel.app/#contracts) |
-| [DefiLlama](https://api-docs.defillama.com/) | 3 | [TVL by chain](https://opentape-nekt0.vercel.app/#chains) · [Solana TVL history](https://opentape-nekt0.vercel.app/#solana) · [Ethereum TVL history](https://opentape-nekt0.vercel.app/#ethereum) |
-| [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) | 1 | [Fear & Greed Index](https://opentape-nekt0.vercel.app/#sentiment) |
-| [Binance](https://developers.binance.com/docs/binance-spot-api-docs/faqs/market_data_only) | 4 | [24h price change](https://opentape-nekt0.vercel.app/#binance-ticker) · [BTC / USDT hourly bars](https://opentape-nekt0.vercel.app/#binance-candles) · [BTC / USDT depth](https://opentape-nekt0.vercel.app/#binance-depth) · [Last ten trades](https://opentape-nekt0.vercel.app/#binance-trades) |
-| [mempool.space](https://mempool.space/docs/api/rest) | 4 | [Bitcoin fee estimates](https://opentape-nekt0.vercel.app/#fees) · [Bitcoin block height](https://opentape-nekt0.vercel.app/#height) · [Bitcoin hashrate](https://opentape-nekt0.vercel.app/#hashrate) · [Difficulty adjustment](https://opentape-nekt0.vercel.app/#difficulty) |
-| [CoinPaprika](https://docs.coinpaprika.com/) | 2 | [Global crypto market](https://opentape-nekt0.vercel.app/#global) · [Bitcoin market cap](https://opentape-nekt0.vercel.app/#bitcoin) |
-| [ECB](https://data.ecb.europa.eu/help/api/overview) | 1 | [EUR / USD reference rate](https://opentape-nekt0.vercel.app/#eur-usd) |
-| [Bitstamp](https://www.bitstamp.net/api/) | 2 | [48 hourly candles](https://opentape-nekt0.vercel.app/#bitstamp-candles) · [Last minute of trades](https://opentape-nekt0.vercel.app/#minute) |
-| [Blockstream](https://github.com/Blockstream/esplora/blob/master/API.md) | 1 | [Fees by block target](https://opentape-nekt0.vercel.app/#fee-targets) |
+Select a provider below to open its workspace, or select a request to jump straight to the code. The [JSON catalog](catalog.json) includes the source URL, expected field and parsing notes for every request.
+
+### Exchanges
+
+| Provider | Requests | Open a request | Reference |
+| --- | ---: | --- | --- |
+| [**Coinbase**](https://opentape-nekt0.vercel.app/#provider/coinbase) | 5 | [BTC / USD candles](https://opentape-nekt0.vercel.app/#btc-candles) · [BTC / USD ticker](https://opentape-nekt0.vercel.app/#ticker) · [Best bid & ask](https://opentape-nekt0.vercel.app/#best-bid-ask) · [BTC / USD daily stats](https://opentape-nekt0.vercel.app/#stats) · [BTC / USD trades](https://opentape-nekt0.vercel.app/#trades) | [Docs ↗](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles) |
+| [**Binance**](https://opentape-nekt0.vercel.app/#provider/binance) | 4 | [24h price change](https://opentape-nekt0.vercel.app/#binance-ticker) · [BTC / USDT hourly bars](https://opentape-nekt0.vercel.app/#binance-candles) · [BTC / USDT depth](https://opentape-nekt0.vercel.app/#binance-depth) · [Last ten trades](https://opentape-nekt0.vercel.app/#binance-trades) | [Docs ↗](https://developers.binance.com/docs/binance-spot-api-docs/faqs/market_data_only) |
+| [**Kraken**](https://opentape-nekt0.vercel.app/#provider/kraken) | 6 | [BTC / USD order book](https://opentape-nekt0.vercel.app/#depth) · [BTC / USD quotes](https://opentape-nekt0.vercel.app/#kraken-ticker) · [Hourly OHLC & VWAP](https://opentape-nekt0.vercel.app/#kraken-candles) · [Recent spot prints](https://opentape-nekt0.vercel.app/#kraken-trades) · [Bid-ask history](https://opentape-nekt0.vercel.app/#spreads) · [BTC pair metadata](https://opentape-nekt0.vercel.app/#pair) | [Docs ↗](https://docs.kraken.com/api/docs/rest-api/get-ohlc-data/) |
+| [**OKX**](https://opentape-nekt0.vercel.app/#provider/okx) | 7 | [Perpetual funding rate](https://opentape-nekt0.vercel.app/#funding) · [BTC open interest](https://opentape-nekt0.vercel.app/#interest) · [BTC / USDT candles](https://opentape-nekt0.vercel.app/#okx-candles) · [Five-level order book](https://opentape-nekt0.vercel.app/#okx-depth) · [BTC / USDT prints](https://opentape-nekt0.vercel.app/#okx-trades) · [BTC perpetual mark price](https://opentape-nekt0.vercel.app/#mark) · [BTC / USDT ticker](https://opentape-nekt0.vercel.app/#okx-ticker) | [Docs ↗](https://www.okx.com/docs-v5/en/) |
+| [**Deribit**](https://opentape-nekt0.vercel.app/#provider/deribit) | 6 | [BTC perpetual summary](https://opentape-nekt0.vercel.app/#perpetual) · [BTC historical volatility](https://opentape-nekt0.vercel.app/#volatility) · [Bitcoin index price](https://opentape-nekt0.vercel.app/#index) · [Perpetual order book](https://opentape-nekt0.vercel.app/#perp-depth) · [Perpetual trades](https://opentape-nekt0.vercel.app/#perp-trades) · [BTC futures contracts](https://opentape-nekt0.vercel.app/#contracts) | [Docs ↗](https://docs.deribit.com/api-reference/market-data/public-get_book_summary_by_instrument) |
+| [**Bitstamp**](https://opentape-nekt0.vercel.app/#provider/bitstamp) | 2 | [48 hourly candles](https://opentape-nekt0.vercel.app/#bitstamp-candles) · [Last minute of trades](https://opentape-nekt0.vercel.app/#minute) | [Docs ↗](https://www.bitstamp.net/api/) |
+
+### Data sources
+
+| Provider | Requests | Open a request | Reference |
+| --- | ---: | --- | --- |
+| [**DefiLlama**](https://opentape-nekt0.vercel.app/#provider/defillama) | 3 | [TVL by chain](https://opentape-nekt0.vercel.app/#chains) · [Solana TVL history](https://opentape-nekt0.vercel.app/#solana) · [Ethereum TVL history](https://opentape-nekt0.vercel.app/#ethereum) | [Docs ↗](https://api-docs.defillama.com/) |
+| [**mempool.space**](https://opentape-nekt0.vercel.app/#provider/mempool-space) | 4 | [Bitcoin fee estimates](https://opentape-nekt0.vercel.app/#fees) · [Bitcoin block height](https://opentape-nekt0.vercel.app/#height) · [Bitcoin hashrate](https://opentape-nekt0.vercel.app/#hashrate) · [Difficulty adjustment](https://opentape-nekt0.vercel.app/#difficulty) | [Docs ↗](https://mempool.space/docs/api/rest) |
+| [**Blockstream**](https://opentape-nekt0.vercel.app/#provider/blockstream) | 1 | [Fees by block target](https://opentape-nekt0.vercel.app/#fee-targets) | [Docs ↗](https://github.com/Blockstream/esplora/blob/master/API.md) |
+| [**CoinPaprika**](https://opentape-nekt0.vercel.app/#provider/coinpaprika) | 2 | [Global crypto market](https://opentape-nekt0.vercel.app/#global) · [Bitcoin market cap](https://opentape-nekt0.vercel.app/#bitcoin) | [Docs ↗](https://docs.coinpaprika.com/) |
+| [**Alternative.me**](https://opentape-nekt0.vercel.app/#provider/alternative-me) | 1 | [Fear & Greed Index](https://opentape-nekt0.vercel.app/#sentiment) | [Docs ↗](https://alternative.me/crypto/fear-and-greed-index/) |
+| [**ECB**](https://opentape-nekt0.vercel.app/#provider/ecb) | 1 | [EUR / USD reference rate](https://opentape-nekt0.vercel.app/#eur-usd) | [Docs ↗](https://data.ecb.europa.eu/help/api/overview) |
 
 ## MCP
 
