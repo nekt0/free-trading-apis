@@ -1,11 +1,13 @@
 <p align="center">
-  <a href="https://opentape-nekt0.vercel.app/"><img src="social.png" width="100%" alt="Free Trading APIs by @Nekt_0 · Coinbase, Binance, Kraken, OKX, Deribit and Bitstamp"></a>
+  <a href="https://opentape-nekt0.vercel.app/"><img src="social.png" width="100%" alt="Free Trading APIs by @Nekt_0 · 42 endpoints, 20 markets, six strategies and MCP"></a>
 </p>
 
 <p align="center">
   <a href="https://opentape-nekt0.vercel.app/"><b>🌐 Playground</b></a> &nbsp;·&nbsp;
   <a href="#market-outlook"><b>AI Outlook</b></a> &nbsp;·&nbsp;
   <a href="#bot-prompts"><b>Bot Prompts</b></a> &nbsp;·&nbsp;
+  <a href="#supported-markets"><b>20 coins</b></a> &nbsp;·&nbsp;
+  <a href="#risk-and-execution"><b>Risk controls</b></a> &nbsp;·&nbsp;
   <a href="#compare-exits"><b>Backtests</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>⚡ Quick start</b></a> &nbsp;·&nbsp;
   <a href="#walkthrough"><b>🎬 Video</b></a> &nbsp;·&nbsp;
@@ -23,7 +25,7 @@
 
 ## Quick start
 
-**OpenTape** brings **42 public endpoints from 12 providers**, four crypto markets and six trading strategies into one browser workspace. Try an API, inspect a forecast and turn a backtest into a build prompt for your coding agent.
+**OpenTape** brings **42 public endpoints from 12 providers**, **20 crypto markets** and **six spot strategies** into one browser workspace. Try an API, inspect a forecast and turn a backtest into a build prompt for your coding agent.
 
 The providers publish these specific requests without requiring an API key. You can fetch quotes, order books and blockchain data without signing in. Each provider sets its own rate limits, regional access and data terms.
 
@@ -56,38 +58,63 @@ node tape.mjs get depth
 ## Walkthrough
 
 <p align="center">
-  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><img src="assets/tour.gif" width="100%" alt="BTC price ranges, historical checks and the six strategy cards in OpenTape"></a><br>
-  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><b>▶ Watch the full 40-second tour · 60 fps</b></a> &nbsp;·&nbsp;
-  <a href="https://opentape-nekt0.vercel.app/">Open the interactive tour ↗</a>
+  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><img src="assets/tour.gif" width="100%" alt="Change the BTC horizon, inspect prediction history, select HYPE and adjust position size"></a><br>
+  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><b>▶ Watch the full 50-second tour · 60 fps</b></a> &nbsp;·&nbsp;
+  <a href="https://opentape-nekt0.vercel.app/">Open the playground ↗</a>
 </p>
 
-| Chapter | Try it on the site |
+| Chapter | Follow along |
 | --- | --- |
-| [00:00 · Market data](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=0) | Choose [OKX funding](https://opentape-nekt0.vercel.app/#funding) and run the request. Find `fundingRate` in the JSON, then switch between Python, JavaScript and cURL. |
-| [00:12 · AI Outlook](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=12) | Open [BTC for 30 days](https://opentape-nekt0.vercel.app/#outlook/BTC/30), switch from 50% to 80% and check how many past closes landed inside. |
-| [00:20 · Bot Prompts](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=20) | Compare the [six strategies](https://opentape-nekt0.vercel.app/#bots) on one market. Change the exit rule and inspect the trades. |
-| [00:30 · MCP](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=30) | Open [Pulse](https://opentape-nekt0.vercel.app/#bots/pulse), select **Connect MCP** and copy the build prompt into your coding agent. |
+| [00:00 · APIs](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=0) | Choose [OKX funding](https://opentape-nekt0.vercel.app/#funding), inspect the request and open the Bitcoin chart. |
+| [00:12 · AI Outlook](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=12) | Switch to [BTC for one year](https://opentape-nekt0.vercel.app/#outlook/BTC/365), widen the range and open the release history. |
+| [00:28 · Bot Prompts](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=28) | Compare [six bots on HYPE](https://opentape-nekt0.vercel.app/#bots?symbol=HYPE&days=365). Set position size to 25% and run the backtest. |
+| [00:40 · MCP](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=40) | Open [Pulse with the tour settings](https://opentape-nekt0.vercel.app/#bots/pulse?symbol=HYPE&days=365&allocation=25), connect MCP and copy the build prompt. |
 
 ## Market outlook
 
-[AI Outlook](https://opentape-nekt0.vercel.app/#outlook/BTC/7) compares the latest completed daily candle with earlier periods in the same market. Choose **BTC, ETH, SOL or XRP** and a horizon of **1, 7, 30 or 365 days**. Calculations run locally in the browser or Node.js.
+[AI Outlook](https://opentape-nekt0.vercel.app/#outlook/BTC/365) gives each market a price target, a target date and a range. Choose **1 day, 1 week, 1 month, 3 months or 1 year**. The corresponding windows are 1, 7, 30, 90 and 365 UTC days.
 
-[![Bitcoin outlook with the estimated weekly close, central price range and past error against a flat price](assets/guide-outlook.webp)](https://opentape-nekt0.vercel.app/#outlook/BTC/7)
+[![Annual Bitcoin target and historical range with release dates and model checks](assets/guide-outlook.webp)](https://opentape-nekt0.vercel.app/#outlook/BTC/365)
+
+### Supported markets
+
+Choose **All 20 markets** to search by name or ticker. These links open the weekly outlook. Each forecast and backtest uses daily spot candles from the venue listed below.
+
+| Source | Quote | Open a market |
+| --- | --- | --- |
+| [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles) | USD | [BTC](https://opentape-nekt0.vercel.app/#outlook/BTC/7) · [ETH](https://opentape-nekt0.vercel.app/#outlook/ETH/7) · [SOL](https://opentape-nekt0.vercel.app/#outlook/SOL/7) · [XRP](https://opentape-nekt0.vercel.app/#outlook/XRP/7) |
+| [Binance](https://developers.binance.com/docs/binance-spot-api-docs/rest-api/market-data-endpoints) | USDT | [BNB](https://opentape-nekt0.vercel.app/#outlook/BNB/7) · [TRX](https://opentape-nekt0.vercel.app/#outlook/TRX/7) · [ZEC](https://opentape-nekt0.vercel.app/#outlook/ZEC/7) · [DOGE](https://opentape-nekt0.vercel.app/#outlook/DOGE/7) · [PEPE](https://opentape-nekt0.vercel.app/#outlook/PEPE/7) · [NEAR](https://opentape-nekt0.vercel.app/#outlook/NEAR/7) · [SUI](https://opentape-nekt0.vercel.app/#outlook/SUI/7) · [ADA](https://opentape-nekt0.vercel.app/#outlook/ADA/7) · [LTC](https://opentape-nekt0.vercel.app/#outlook/LTC/7) · [LINK](https://opentape-nekt0.vercel.app/#outlook/LINK/7) · [UNI](https://opentape-nekt0.vercel.app/#outlook/UNI/7) · [WLD](https://opentape-nekt0.vercel.app/#outlook/WLD/7) · [ENA](https://opentape-nekt0.vercel.app/#outlook/ENA/7) · [AVAX](https://opentape-nekt0.vercel.app/#outlook/AVAX/7) · [BCH](https://opentape-nekt0.vercel.app/#outlook/BCH/7) |
+| [KuCoin](https://www.kucoin.com/docs-new/rest/spot-trading/market-data/get-klines) | USDT | [HYPE](https://opentape-nekt0.vercel.app/#outlook/HYPE/7) |
+
+### Prediction history
+
+Open **Prediction history** below the chart to compare the last seven releases with actual closing prices. Each entry uses only data through its cutoff. A pending result fills in when the target candle closes.
+
+[![BTC release date, next update, historical accuracy and forecast history](assets/guide-history.webp)](https://opentape-nekt0.vercel.app/#outlook/BTC/365?band=80)
+
+The [release calendar](lab/releases.mjs) starts on December 19, 2026 UTC. The first seven releases are daily. Subsequent releases are seven days apart. The browser and CLI reconstruct each target from the available candles when you open the market. If data is late, the last available release stays visible. A short forecast can close before the next release.
 
 | On the chart | How to read it |
 | --- | --- |
 | [50% range](https://opentape-nekt0.vercel.app/#outlook/BTC/7) | The middle half of the model distribution, from the 25th to the 75th percentile. |
-| [80% range](https://opentape-nekt0.vercel.app/#outlook/BTC/7?band=80) | Extends the bounds to the 10th and 90th percentiles. The central estimate stays the same. |
-| Inside range | Past closes inside those bounds divided by the number of historical checks. The observed share can differ from the selected percentage. |
-| Model error vs. flat price error | Compare average absolute return errors with the result of simply carrying the last close forward. Lower is better. |
+| [80% range](https://opentape-nekt0.vercel.app/#outlook/BTC/7?band=80) | The 10th to 90th percentiles. Changing the width leaves the price target fixed. |
+| Inside range | How many actual closes landed inside the selected bounds in historical checks. |
+| Model error and flat price error | Mean absolute return errors in percentage points. The flat baseline carries the starting close forward. Lower errors are better. |
 
-The [model](lab/model.mjs) looks for similar returns over four time scales, recent volatility and distance from a 60-day high. It adjusts historical moves for volatility and pulls the median toward zero. For annual ranges it also considers trailing one-year volatility. Every forecast check uses only completed outcomes available on its starting date.
+<details>
+<summary>How the targets are calculated and checked</summary>
 
-[See all 16 market and horizon combinations](research/RESULTS.md#forecast-checks). On the bundled history, the adjusted estimate reduced average daily and monthly error versus the previous method. Weekly error rose slightly. The unchanged-price baseline still did better over 30 days. Annual checks are sparse and several historical matches can describe the same market cycle.
+The [model](lab/model.mjs) matches periods by returns over four time scales, volatility and distance from a 60-day high. Short horizons use a volatility-adjusted median pulled toward zero. At 90 days the model includes monthly momentum and distance to the 200-day mean. Annual targets for assets other than BTC combine historical moves and a partial return toward that mean.
+
+For Bitcoin, the annual target uses the one-year log return starting 1,460 days earlier. Its magnitude is capped at one annualized standard deviation of daily log returns over the prior four years. The target uses the most recent release’s closing price as its starting point.
+
+[All 100 combinations](research/RESULTS.md#forecast-checks) include sample counts and a comparison with an unchanged-price baseline. On the December 18 snapshot the annual BTC error fell from 107.80 to 59.44 percentage points across seven historical periods. The pooled annual error across markets increased from 116.15 to 122.76 points. These comparisons use limited history and include periods examined during development.
+
+</details>
 
 ```sh
-node tape.mjs outlook BTC 7 50
-node tape.mjs outlook ETH 30 80
+node tape.mjs outlook BTC 365 50
+node tape.mjs outlook HYPE 90 80
 ```
 
 ## Bot prompts
@@ -105,9 +132,27 @@ node tape.mjs outlook ETH 30 80
 | [Pulse](https://opentape-nekt0.vercel.app/#bots/pulse) | XRP/USD | Price breaks a 20-day high on more than 1.5 times recent average volume. |
 | [Vector](https://opentape-nekt0.vercel.app/#bots/vector) | ETH/USD | Price reclaims its ten-day average during an uptrend. |
 
+### Risk and execution
+
+Open **Risk & execution** under the market selector. Change the values, then press **Run backtest**. The URL, exported CSV and build prompt carry the same settings.
+
+[![HYPE backtest with 25 percent position size, a close-based stop, slippage, trigger and trim controls](assets/guide-risk.webp)](https://opentape-nekt0.vercel.app/#bots?symbol=HYPE&days=365&allocation=25)
+
+| Setting | Default | Available values |
+| --- | ---: | --- |
+| Period | Longest available | 30, 90, 180, 365, 730 or 1,095 days, plus 100 warm-up bars |
+| Capital | 10,000 | 100 to 1,000,000 units of the quote currency |
+| Position size | 50% | 1–100% of available cash |
+| Stop at close | 8% | 1–50% below entry, filled at the next open |
+| Fee and slippage | 10 + 5 bps | 0–200 bps each, applied per side |
+| Profit trigger | +5% | +1–100% above entry |
+| Sell at trigger | 75% | 1–99% of the original units, once per position |
+
+Try [HYPE at 50% size](https://opentape-nekt0.vercel.app/#bots?symbol=HYPE&days=365&risk=open) and [HYPE at 25% size](https://opentape-nekt0.vercel.app/#bots?symbol=HYPE&days=365&allocation=25). Keep all other inputs fixed and compare costs, drawdown and net P&L. **Reset risk** restores the five execution controls.
+
 ### Compare exits
 
-**Partial at +5%** sells 75% of the original units once when the daily high exceeds 105% of the entry fill. The last 25% follows the normal exit. **Full exit** keeps the entire position until the signal, stop or end of the test. One position counts as one trade, including all partial fills. A win requires a positive result after costs.
+With the default settings, **Partial exit** sells 75% of the original units once when the daily high exceeds 105% of the entry fill. The last 25% follows the normal exit. **Full exit** keeps the entire position until the signal, stop or end of the test. One position counts as one trade, including all partial fills. A win requires a positive result after costs.
 
 The same 121 positions across six historical runs produced **61 profitable trades with partial exits** and **43 with full exits**. Partial exits lowered both drawdown and net profit on all six default pairs. The rule was selected after inspecting this history, so the comparison is in-sample.
 
@@ -133,17 +178,18 @@ The same 121 positions across six historical runs produced **61 profitable trade
 ```sh
 node tape.mjs backtest pulse XRP 1095 10000 10 scale
 node tape.mjs backtest pulse XRP 1095 10000 10 classic
-node tape.mjs prompt pulse XRP 1095 10000 10 scale > pulse.md
+node tape.mjs backtest pulse HYPE 365 10000 10 scale 25 8 5 5 75
+node tape.mjs prompt pulse HYPE 365 10000 10 scale 25 8 5 5 75 > pulse.md
 ```
 
-The arguments are strategy ID, symbol, days, starting USD, fee in basis points per side and exit mode. Use `scale` for a partial sale or `classic` for a full exit. The site and MCP server only read public data and run calculations. The instructions for a separate trading app require approval for each real order.
+The first six arguments are strategy ID, symbol, days, starting capital, fee in basis points per side and exit mode. The final five specify position size, stop, slippage in basis points, profit trigger and percentage sold. Use `scale` for a partial sale or `classic` for a full exit. The site and MCP server only read public data and run calculations. The instructions for a separate trading app require approval for each real order.
 
 <details>
 <summary>Data freshness, local development and research references</summary>
 
-The browser and CLI load [daily bars](lab/prices) and fetch missing closed days from [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles). If that fails, check the displayed cutoff or the CLI's `stale` flag. The bundled research report stays fixed until rebuilt.
+The browser and CLI start from [daily bars](lab/prices) and request missing completed days from the [market’s venue](#supported-markets). The hosted site uses a [same-origin endpoint](api/candles.mjs) for Binance and KuCoin, with direct requests as a fallback. Check the displayed cutoff or the CLI’s `stale` flag if data is delayed. The research report stays fixed until rebuilt.
 
-To refresh all four files, run `node research/collect.mjs` followed by `node research/report.mjs`. For a local web server, run `python -m http.server 8080 --bind 127.0.0.1` in a checkout without secrets.
+To refresh all 20 files, run `node research/collect.mjs` followed by `node research/report.mjs`. For a local web server, run `python -m http.server 8080 --bind 127.0.0.1` in a checkout without secrets.
 
 Research background includes [Hudson and Urquhart on technical rules](https://link.springer.com/article/10.1007/s10479-019-03357-1) and [Gerritsen et al. on Bitcoin breakouts](https://www.sciencedirect.com/science/article/abs/pii/S1544612319303770). The parameters and calculations here belong to OpenTape.
 
@@ -256,8 +302,8 @@ Use the local [stdio server](https://modelcontextprotocol.io/specification/2025-
 | --- | --- | --- |
 | `market_list` | `{"query":"Kraken"}` | Matching endpoint IDs, names and categories |
 | `market_get` | `{"id":"depth"}` | Provider response, source URL, UTC retrieval time and parsing guide |
-| `market_outlook` | `{"symbol":"ETH","horizon":30,"band":80}` | Price range, historical coverage and errors against both previous and flat estimates |
-| `bot_backtest` | `{"id":"pulse","symbol":"XRP","days":1095,"capital":10000,"fee":10,"exitMode":"scale"}` | Wins, trade count, net result, drawdown, costs and best-trade contribution |
+| `market_outlook` | `{"symbol":"HYPE","horizon":90,"band":80}` | Target, range, release dates, previous forecasts and historical errors |
+| `bot_backtest` | `{"id":"pulse","symbol":"HYPE","days":365,"allocation":25,"exitMode":"scale"}` | Wins, trade count, net result, drawdown, costs and best-trade contribution |
 | `bot_prompt` | `{"id":"pulse","symbol":"XRP","exitMode":"classic"}` | Full build instructions using the original exit rule |
 
 Try this after connecting.
@@ -280,7 +326,7 @@ node tape.mjs check
 
 | Check | What it verifies |
 | --- | --- |
-| Offline tests | Catalog links, MCP input validation, forecast ranges and 144 backtest configurations |
+| Offline tests | Catalog links, MCP inputs, release dates, 100 forecast combinations and 1,404 backtest configurations on the bundled candles |
 | Research report | Rebuilds the [exit and forecast tables](research/RESULTS.md) from the bundled candles |
 | Network check | Each URL returns the expected field. Transient connection failures get one retry. |
 
@@ -288,7 +334,7 @@ If a browser blocks a request, try its cURL command to see the provider’s resp
 
 ## License & credits
 
-[MIT](LICENSE) covers the code. [Inter](Inter-OFL.txt) uses the SIL Open Font License. The globe uses [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) coastlines. Provider names, marks and market data belong to their respective owners. The charts use [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles) data. The order book snapshot comes from [Kraken](https://docs.kraken.com/api/docs/rest-api/get-order-book/). Credit [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) for its Fear & Greed Index and [CoinPaprika](https://coinpaprika.com/) for its market figures.
+[MIT](LICENSE) covers the code. [Inter](Inter-OFL.txt) uses the SIL Open Font License. The globe uses [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) coastlines. Provider names, marks and market data belong to their respective owners. The forecast and strategy charts use [three spot data sources](#supported-markets). Additional token icons come from [CoinMarketCap](https://coinmarketcap.com/). The order book snapshot comes from [Kraken](https://docs.kraken.com/api/docs/rest-api/get-order-book/). Credit [Alternative.me](https://alternative.me/crypto/fear-and-greed-index/) for its Fear & Greed Index and [CoinPaprika](https://coinpaprika.com/) for its market figures.
 
 <p align="center">
   <b>OpenTape by <a href="https://x.com/Nekt_0">@Nekt_0</a></b>

@@ -156,6 +156,10 @@ h2{font-size:17px}
 #hero{text-align:center;padding:74px 0 55px}
 h1{font-size:clamp(54px,5.35vw,82px);font-weight:510;line-height:1.08;letter-spacing:-.066em;margin:0;background:linear-gradient(168deg,#fff 35%,#cedef9);background-clip:text;color:transparent;filter:drop-shadow(0 3px 18px #02040b)}
 .intro p{margin:15px 0 25px;font-size:16px;color:#bdcbe1;letter-spacing:-.35px;text-shadow:0 1px 8px #03070f}
+.intro p a{color:#e4efff;font-weight:540}
+.intro p a:hover{text-decoration:underline;text-underline-offset:4px}
+@media(min-width:761px){.intro p span:before{content:"·";margin-right:4px}}
+@media(max-width:760px){.intro p span{display:block}}
 .actions{justify-content:center;gap:10px}
 .actions>*{min-height:42px;padding:0 17px;border-radius:9px;font-weight:540;font-size:13px}
 .actions .primary{color:#09152a;background:linear-gradient(175deg,#fff,#dceaff);box-shadow:0 4px 24px #4380da29}

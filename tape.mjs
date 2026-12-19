@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
-import {coins,history,DAY,midnight} from './lab/history.mjs'
-import {horizons,outlook} from './lab/model.mjs'
-import {bots,byId,backtest,settings,exits} from './lab/strategies.mjs'
+import {prediction} from './lab/releases.mjs'
+import {coins,history,DAY,midnight,venue,periods,availableDays} from './lab/history.mjs'
+import {horizons} from './lab/model.mjs'
+import {bots,byId,backtest,settings,exits,ranges,exitRule} from './lab/strategies.mjs'
 import {promptFor} from './lab/prompts.mjs'
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url), 'utf8'))
 const index = new Map(catalog.map(e => [e.id, e]))
@@ -55,9 +56,9 @@ function concise(result) {
 const market={type:'string',enum:Object.keys(coins)}
 const strategyInput={type:'object',properties:{
   id:{type:'string',enum:bots.map(b=>b.id)},symbol:market,
-  exitMode:{type:'string',enum:Object.keys(exits),description:'scale takes 75% at +5%. classic exits the full position on the signal or stop.'},
-  days:{type:'integer',enum:[365,730,1095]},capital:{type:'integer',minimum:100,maximum:1000000},
-  fee:{type:'integer',minimum:0,maximum:200,description:'Basis points per side'}
+  exitMode:{type:'string',enum:Object.keys(exits),description:'scale takes a partial profit, classic waits for signal or stop.'},
+  days:{type:'integer',enum:periods},
+  ...Object.fromEntries(Object.entries(ranges).map(([key,[minimum,maximum]])=>[key,{type:'integer',minimum,maximum,description:['fee','slippage'].includes(key)?'Basis points per side':key==='capital'?'Starting quote units':'Percent'}]))
 },required:['id'],additionalProperties:false}
 async function research(name,args){
   const {id,horizon}=args
@@ -68,19 +69,24 @@ async function research(name,args){
   }else{
     if(!bot)throw Error('Unknown strategy')
     settings(args)
-    if(name==='bot_prompt')return promptFor(id,symbol,args)
   }
-  const rows=await history(symbol)
-  const source={symbol,quote:'USD',provider:'Coinbase Exchange',stale:rows.at(-1)[0]+DAY<midnight()}
+  const rows=await history(symbol,{offline:name==='bot_prompt'})
+  if(name!=='market_outlook'){
+    const supported=availableDays(rows.length)
+    if(args.days===undefined)args={...args,days:supported.at(-1)}
+    if(name==='bot_prompt')return promptFor(id,symbol,args)
+    if(!supported.includes(args.days))throw Error('Insufficient '+symbol+' history. Available periods in days: '+supported.join(', '))
+  }
+  const source={symbol,quote:venue(symbol).quote,provider:venue(symbol).name,stale:rows.at(-1)[0]+DAY<midnight()}
   if(name==='market_outlook'){
-    const {path,...stats}=outlook(rows,horizon,args.band)
-    return {...source,...stats,model:'Volatility-adjusted kNN with a regularized center. Overlapping historical observations.',range:path.at(-1)}
+    const {path,...stats}=prediction(rows,horizon,args.band??50,symbol)
+    return {...source,...stats,model:stats.indicators.cycle!==null?'Volatility-limited BTC cycle target with historical range.':'Volatility-adjusted historical matches and horizon-specific target.',range:path.at(-1)}
   }
   const {curve,trades,...report}=backtest(rows,id,args)
-  return {...source,...report,trades:trades.length,method:'Historical spot backtest. 50% allocation, next open signal fills, costs in bps per side.',rules:bot.rules+' '+exits[report.exitMode]}
+  return {...source,...report,trades:trades.length,method:`Historical spot backtest. ${report.allocation}% allocation, ${report.stop}% close stop, next open signal fills, costs in bps per side.`,rules:bot.rules+' '+exitRule(report)}
 }
 const tools = [
-  {name:'market_outlook',description:'Nearest-neighbor historical scenarios for a USD pair. Check sample size, overlapping windows and walk-forward error. Rates are fractions.',
+  {name:'market_outlook',description:'Nearest-neighbor historical scenarios for a spot pair. Check sample size, overlapping windows and walk-forward error. Rates are fractions.',
     inputSchema:{type:'object',properties:{symbol:market,horizon:{type:'integer',enum:horizons},band:{type:'integer',enum:[50,80]}},required:['symbol','horizon'],additionalProperties:false}},
   {name:'bot_backtest',description:'Calculate a historical long-only strategy report on daily closes. Returns and drawdown are fractions. No orders.',inputSchema:strategyInput},
   {name:'bot_prompt',description:'Build instructions for a specific OpenTape strategy, market and backtest settings.',inputSchema:strategyInput},
@@ -165,8 +171,9 @@ try{
   else if(command==='outlook')console.log(JSON.stringify(await research('market_outlook',{symbol:args[0],horizon:Number(args[1]),band:args[2]===undefined?50:Number(args[2])}),null,2))
   else if(command==='backtest'||command==='prompt'){
     const [id,symbol]=args,exitMode=args[5],[days,capital,fee]=args.slice(2,5).map(Number)
-    const value=await research('bot_'+command,{id,symbol,days,capital,fee,exitMode})
+    const [allocation,stop,slippage,target,trim]=args.slice(6,11).map(Number)
+    const value=await research('bot_'+command,{id,symbol,days,capital,fee,exitMode,allocation,stop,slippage,target,trim})
     console.log(typeof value==='string'?value:JSON.stringify(value,null,2))
-  }else console.log('node tape.mjs list [query] | get <id> | check | mcp | outlook BTC 7 [50|80] | backtest|prompt <'+bots.map(b=>b.id).join('|')+'> [symbol days capital feeBps scale|classic]')
+  }else console.log('node tape.mjs list [query] | get <id> | check | mcp | outlook BTC 7 [50|80] | backtest|prompt <'+bots.map(b=>b.id).join('|')+'> [symbol days capital feeBps scale|classic allocation stop slippage target trim]')
 }catch(err){console.error(err.message);process.exitCode=1}
 }

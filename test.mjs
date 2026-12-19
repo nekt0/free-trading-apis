@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import vm from 'node:vm'
-import {coins,verify,stamp,DAY,extend} from './lab/history.mjs'
+import {prediction,releaseDay,nextRelease,launch} from './lab/releases.mjs'
+import {coins,verify,stamp,DAY,extend,venue,availableDays} from './lab/history.mjs'
 import {outlook,horizons} from './lab/model.mjs'
 import {bots,features,backtest} from './lab/strategies.mjs'
 import {promptFor} from './lab/prompts.mjs'
@@ -55,6 +56,14 @@ test('tour chapters, strategy covers and local README images point to shipped fi
   const chapters=[...html.matchAll(/data-seek="(\d+)"/g)].map(m=>+m[1])
   assert.deepEqual(chapters,[...doc.matchAll(/opentape\.mp4#t=(\d+)/g)].map(m=>+m[1]))
   assert.equal(chapters.length,4)
+  assert.ok(chapters.every((sec,i)=>i===0?sec===0:sec>chapters[i-1]))
+  for(const symbol of Object.keys(coins)){
+    assert.ok(doc.includes('/#outlook/'+symbol+'/7)'),symbol+' outlook link')
+    if(!['BTC','ETH','SOL','XRP'].includes(symbol)){
+      const icon=readFileSync(new URL('./assets/coins/'+symbol+'.png',import.meta.url))
+      assert.equal(icon.toString('ascii',1,4),'PNG')
+    }
+  }
   const paths=new Set([
     ...[...doc.matchAll(/(?:src="|\]\()([\w./-]+\.(?:png|webp|gif))/g)].map(m=>m[1]),
     ...bots.map(b=>'assets/bots/'+b.id+'.webp'),
@@ -82,25 +91,25 @@ test('bundled market charts use consistent hourly OHLC series',()=>{
   }
 })
 const bars=symbol=>JSON.parse(read('lab/prices/'+symbol+'.json'))
-test('all 16 outlooks use completed outcomes and ordered percentiles',()=>{
+test('all 100 outlooks use completed outcomes and ordered percentiles',()=>{
   for(const s of Object.keys(coins)){
     const rows=bars(s)
     for(const horizon of horizons){
-      const o=outlook(rows,horizon)
+      const o=outlook(rows,horizon,50,{symbol:s})
       assert.equal(o.path.length,horizon+1)
       assert.equal(o.path[0].mid,rows.at(-1)[4])
       assert.equal(o.target,stamp(rows.at(-1)[0]+DAY*horizon))
-      assert.ok(o.count>=10&&o.up<=o.count)
+      assert.ok(o.count>=(horizon===365?4:10)&&o.up<=o.count)
       assert.ok(o.path.every(p=>p.low>0&&p.low<=p.mid&&p.mid<=p.high&&Number.isFinite(p.high)))
       for(const n of o.nearest)assert.ok(Date.parse(n.date)+DAY*1000*horizon<=Date.parse(o.asOf))
       assert.equal(o.validation.mae==null,!o.validation.windows)
     }
   }
 })
-test('capital, trade P&L and final equity reconcile across all 144 runs',()=>{
+test('capital, trade P&L and final equity reconcile across all supported markets, exit rules and periods',()=>{
   for(const s of Object.keys(coins)){
     const rows=bars(s)
-    for(const b of bots)for(const days of [365,730,1095])for(const exitMode of ['classic','scale']){
+    for(const b of bots)for(const days of availableDays(rows.length))for(const exitMode of ['classic','scale']){
       const result=backtest(rows,b.id,{days,exitMode})
       const {curve,capital,profit,drawdown,trades}=result
       assert.equal(curve.length,days+1)
@@ -143,7 +152,7 @@ test('refresh deduplicates Coinbase rows and excludes incomplete days',async t=>
 })
 test('central bands are nested and do not move the estimate or the accuracy comparison',()=>{
   for(const symbol of Object.keys(coins))for(const h of horizons){
-    const rows=bars(symbol), core=outlook(rows,h), wide=outlook(rows,h,80)
+    const rows=bars(symbol), core=outlook(rows,h,50,{symbol}), wide=outlook(rows,h,80,{symbol})
     assert.equal(core.validation.mae,wide.validation.mae)
     assert.ok(core.validation.inside<=wide.validation.inside)
     assert.ok(core.path.every((p,i)=>p.mid===wide.path[i].mid&&p.low>=wide.path[i].low&&p.high<=wide.path[i].high))
@@ -175,12 +184,70 @@ test('partial profits are taken once, strict trigger, no double counting or fict
 test('each build prompt contains its parameters, rules and MCP call',()=>{
   for(const b of bots)for(const s of Object.keys(coins))for(const exitMode of ['scale','classic']){
     const p=promptFor(b.id,s,{days:730,fee:35,capital:4555,exitMode})
-    for(const snippet of [b.rules,b.inspect,'bot_backtest',s+'-USD','4555','730','35 bps','"exitMode":"'+exitMode+'"','730 4555 35 '+exitMode])assert.ok(p.includes(snippet))
+    for(const snippet of [b.rules,b.inspect,'bot_backtest',s+'-'+venue(s).quote,'4555','730','35 bps','"exitMode":"'+exitMode+'"','730 4555 35 '+exitMode])assert.ok(p.includes(snippet))
     assert.equal(p.includes('Activate the historical trigger'),exitMode==='scale')
     assert.ok(p.length>5000)
   }
   assert.throws(()=>promptFor('pulse','INVALID'))
   assert.throws(()=>backtest(bars('BTC'),'pulse',{fee:-1}))
+})
+test('UTC releases are daily for seven days, then weekly, with no post-release inputs',()=>{
+  const records=bars('BTC').filter(row=>row[0]<launch),last=records.at(-1)
+  assert.equal(last[0]+DAY,launch)
+  for(let day=0;day<30;day++){
+    const actual=releaseDay(launch+DAY*day)
+    assert.equal((actual-launch)/DAY,day<=6?day:day<=12?6:day<=19?13:day<=26?20:27)
+    assert.ok(nextRelease(actual)>launch+DAY*day)
+  }
+  const rows=records.concat(Array.from({length:13},(_,j)=>[launch+j*DAY,100,101,99,100,30]))
+  const a=prediction(rows.slice(0,-7),1,50,'BTC',launch+6*DAY)
+  const b=prediction(rows.slice(0,-1),1,50,'BTC',launch+12*DAY)
+  assert.deepEqual(a.path,b.path)
+  assert.equal(a.observed,null)
+  assert.equal(b.observed,100)
+  assert.equal(b.previous.length,7)
+  assert.equal(b.published,stamp(launch+6*DAY))
+  assert.equal(b.next,stamp(launch+13*DAY))
+  assert.equal(prediction(records,7,50,'BTC',launch+4*DAY).published,stamp(launch))
+  assert.equal(prediction(rows,7,50,'BTC',launch+13*DAY).published,stamp(launch+13*DAY))
+})
+test('BTC cycle predictions reconcile with independent rolling origins',()=>{
+  const r=bars('BTC').filter(row=>row[0]<launch),o=outlook(r,365,50,{symbol:'BTC'})
+  const samples=[]
+  for(let i=1;i<=o.validation.windows;i++){
+    const cut=r.slice(0,-365*i)
+    const point=outlook(cut,365,50,{symbol:'BTC',validate:false}).path.at(-1)
+    samples.push(Math.abs(point.mid-r[cut.length+364][4])/cut.at(-1)[4])
+  }
+  assert.equal(samples.length,7)
+  assert.ok(Math.abs(o.validation.mae-samples.reduce((a,b)=>a+b)/samples.length)<1e-10)
+})
+test('custom execution settings change real fills, validate thresholds and preserve defaults',()=>{
+  const rows=bars('XRP').filter(row=>row[0]<launch), original=backtest(rows,'pulse')
+  assert.equal(original.profit.toFixed(2),'2221.94')
+  const custom=backtest(rows,'pulse',{allocation:20,stop:6,target:3,trim:40,slippage:0})
+  assert.notEqual(custom.profit,original.profit)
+  assert.ok(Math.abs(custom.trades[0].units*custom.trades[0].priceIn*1.001-2000)<1e-6)
+  const hit=custom.trades.find(t=>t.partialDate)
+  assert.equal(hit.partialPrice,hit.priceIn*1.03)
+  assert.ok(Math.abs(hit.priceOut-.4*hit.partialPrice-.6*hit.finalPrice)<1e-8)
+  for(const options of [{stop:0},{allocation:101},{trim:100},{slippage:-1},{target:0}]){
+    assert.throws(()=>backtest(rows,'pulse',options))
+  }
+  assert.equal(availableDays(bars('HYPE').length).at(-1),365)
+})
+test('Binance and KuCoin normalize spot candles and exclude the open day',async t=>{
+  const records={BNB:[[DAY*1000,'100','120','90','110','99']],HYPE:{data:[[DAY,'100','110','120','90','99','10500']]}}
+  for(const [symbol,raw] of Object.entries(records)){
+    const m=t.mock.method(globalThis,'fetch',async()=>({ok:true,json:async()=>raw}))
+    assert.deepEqual(await extend(symbol,[],DAY,DAY*2),[[DAY,100,120,90,110,99]])
+    m.mock.restore()
+  }
+})
+test('CLI prompts select the longest supported period on short histories',()=>{
+  const child=spawnSync(process.execPath,[fileURLToPath(new URL('./tape.mjs',import.meta.url)),'prompt','pulse','HYPE'],{encoding:'utf8',timeout:5000})
+  assert.equal(child.status,0)
+  assert.equal(child.stdout.trim(),promptFor('pulse','HYPE',{days:availableDays(bars('HYPE').length).at(-1)}))
 })
 test('MCP returns a tailored prompt and rejects invalid symbols and extra fields',()=>{
   const calls=[['bot_prompt',{id:'pulse',symbol:'SOL'}],['market_outlook',{symbol:'../BTC',horizon:7}],['bot_backtest',{id:'pulse',extra:true}]]

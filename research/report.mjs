@@ -1,7 +1,7 @@
 import {writeFile} from 'node:fs/promises'
 import {coins, history, stamp} from '../lab/history.mjs'
 import {outlook, horizons} from '../lab/model.mjs'
-import {bots, backtest, defaults, slippage} from '../lab/strategies.mjs'
+import {bots, backtest, defaults} from '../lab/strategies.mjs'
 
 const data = new Map()
 for (const symbol of Object.keys(coins)) data.set(symbol,await history(symbol,{offline:true}))
@@ -17,7 +17,7 @@ const output = [
   '# OpenTape research results','',
   `Rebuild with \`node research/report.mjs\` from the repository root. This run uses only the [bundled daily candles](../lab/prices) through **${to} UTC**. The app can fetch newer days.`,'',
   '## Comparing exits','',
-  `Each strategy runs separately from ${from} to ${to} with ${usd(defaults.capital)}, a 50% allocation and ${defaults.fee} bps of fees plus ${slippage} bps of slippage per side. The same entry and final exit signals apply to both runs. A partial sale counts toward the same position. A win requires positive total P&L after costs.`,'',
+  `Each strategy runs separately from ${from} to ${to} with ${usd(defaults.capital)}, a 50% allocation and ${defaults.fee} bps of fees plus ${defaults.slippage} bps of slippage per side. The same entry and final exit signals apply to both runs. A partial sale counts toward the same position. A win requires positive total P&L after costs.`,'',
   '| Strategy | Pair | Partial wins | Full wins | Partial P&L | Full P&L | Partial drawdown | Full drawdown |',
   '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |'
 ]
@@ -33,7 +33,8 @@ output.push('',`Across all six runs, partial exits produced **${ratio(scaled,cou
   'A partial exit sells 75% once if the daily high exceeds 105% of the entry fill. The model applies sell costs to that target. A full exit holds all units to the signal, close-based stop or end of the window. Drawdown measures the largest fall from peak daily equity. [Execution rules](../lab/strategies.mjs)','',
   '## Forecast checks','',
   'Each forecast uses completed outcomes available at its origin. Evaluation windows do not overlap within a market and horizon. Assets can move together. Fewer independent observations make the annual results particularly uncertain. A dash means there were no eligible checks.','',
-  'Errors are mean absolute errors of returns in percentage points. The prior estimate uses the median simple return of the same matches. The flat estimate assumes an unchanged price. The two ranges share one point estimate. Coverage counts closes inside the selected band. [Model source](../lab/model.mjs)','',
+  'Errors are mean absolute errors of returns in percentage points. Prior applies the previous volatility-adjusted median formula to every market, including newly added pairs and the new 90-day window. Flat assumes an unchanged price. Coverage counts closes inside the selected band. [Model source](../lab/model.mjs)','',
+  'Current uses the same point estimate as Prior through 30 days. The 90-day and annual targets use separate formulas. BTC has additional price history from December 2015 for its annual cycle calculation. Both estimators use the same test dates. The data include periods examined during model development. [Market data sources](../README.md#supported-markets)','',
   '| Days | Market | Tests | Prior error | Current error | Flat error | Inside 50% | Inside 80% |',
   '| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |')
 for (const days of horizons) {
@@ -42,8 +43,8 @@ for (const days of horizons) {
     output.push(`| ${days} | ${label} | ${v.windows} | ${error(v.prior)} | ${error(v.mae)} | ${error(v.flat)} | ${ratio(v.inside,v.windows)} | ${ratio(v.wide,v.windows)} |`)
   }
   for (const [symbol,rows] of data) {
-    const v=outlook(rows,days,50).validation
-    const wide=outlook(rows,days,80).validation
+    const v=outlook(rows,days,50,{symbol}).validation
+    const wide=outlook(rows,days,80,{symbol}).validation
     format(symbol,{...v,wide:wide.inside})
     for (const field of ['prior','mae','flat']) totals[field]+=(v[field]??0)*v.windows
     totals.windows+=v.windows

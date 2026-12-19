@@ -1,4 +1,4 @@
-import {verify,stamp} from './history.mjs'
+import {verify,stamp,periods} from './history.mjs'
 import {mean,sd} from './model.mjs'
 
 export const bots=[
@@ -34,18 +34,21 @@ export const bots=[
     signal:s=>[s.avg(20)>s.avg(100)&&s.prev<=s.avg(10,1)&&s.c>s.avg(10),s.c<s.avg(20)||s.avg(20)<=s.avg(100)]}
 ]
 export const byId=id=>bots.find(b=>b.id===id)
-export const defaults={capital:10000,days:1095,fee:10,exitMode:'scale'}
-export const exits={
-  scale:'After entry, sell 75% of the original units once if a daily high strictly exceeds 105% of the entry fill price. Use the 105% level less sell slippage and fees. Keep the last 25% until the normal exit. A pending full exit at the open takes priority.',
-  classic:'Hold all units until the normal exit. Do not take partial profits.'
+export const defaults={capital:10000,days:1095,fee:10,exitMode:'scale',allocation:50,stop:8,slippage:5,target:5,trim:75}
+export const ranges={capital:[100,1000000],fee:[0,200],allocation:[1,100],stop:[1,50],slippage:[0,200],target:[1,100],trim:[1,99]}
+export const exits={scale:'Partial exit',classic:'Full exit'}
+export function exitRule({exitMode,trim,target}){
+  if(exitMode==='classic')return 'Hold all units until the normal exit. Do not take partial profits.'
+  return `After entry, sell ${trim}% of the original units once if a daily high strictly exceeds ${100+target}% of the entry fill price. Use the ${100+target}% level less sell slippage and fees. Keep the last ${100-trim}% until the normal exit. A pending full exit at the open takes priority.`
 }
-export const slippage=5
-export function settings({capital=defaults.capital,days=defaults.days,fee=defaults.fee,exitMode=defaults.exitMode}={}){
-  if(!Number.isInteger(capital)||capital<100||capital>1000000)throw Error('Capital must be $100–$1,000,000')
-  if(![365,730,1095].includes(days))throw Error('Choose 365, 730 or 1095 days')
-  if(!Number.isInteger(fee)||fee<0||fee>200)throw Error('Fee must be 0–200 bps')
-  if(!Object.hasOwn(exits,exitMode)||typeof exitMode!=='string')throw Error('Unknown exit mode')
-  return {capital,days,fee,exitMode}
+export function settings(options={}){
+  const config=Object.fromEntries(Object.entries(defaults).map(([key,value])=>[key,options[key]===undefined?value:options[key]]))
+  for(const [key,[min,max]] of Object.entries(ranges)){
+    if(!Number.isInteger(config[key])||config[key]<min||config[key]>max)throw Error(`${key} must be ${min}–${max}`)
+  }
+  if(!periods.includes(config.days))throw Error('Choose '+periods.join(', ')+' days')
+  if(typeof config.exitMode!=='string'||!Object.hasOwn(exits,config.exitMode))throw Error('Unknown exit mode')
+  return config
 }
 export function features(rows,i){
   if(i<99||i>=rows.length)throw Error('Need 100 completed candles')
@@ -67,7 +70,9 @@ export function features(rows,i){
 export function backtest(rows,id,options={}){
   const bot=byId(id)
   if(!bot)throw Error('Unknown bot')
-  const {capital,days,fee,exitMode}=settings(options)
+  const config=settings(options)
+  const {capital,days,fee,exitMode,slippage,allocation,stop:loss,target,trim}=config
+  const fraction=trim/100
   verify(rows)
   if(rows.length<days+100)throw Error('Insufficient warm-up data')
   const start=rows.length-days, rate=fee/10000, slip=slippage/10000
@@ -85,7 +90,7 @@ export function backtest(rows,id,options={}){
     const {units,remaining,budget,paid,partialDate,partialPrice,...entry}=position
     const proceeds=paid+sellUnits(remaining,ref)
     const finalPrice=ref*(1-slip)
-    const priceOut=partialDate ? .75*partialPrice+.25*finalPrice : finalPrice
+    const priceOut=partialDate ? fraction*partialPrice+(1-fraction)*finalPrice : finalPrice
     trades.push({...entry,units,partialDate,partialPrice,exit:stamp(t),finalPrice,priceOut,profit:proceeds-budget,reason})
     position=null
   }
@@ -94,20 +99,20 @@ export function backtest(rows,id,options={}){
     const s=features(rows,i-1)
     const [enter,exit]=bot.signal(s,position?i-position.index:0)
     if(position){
-      const stop=s.c<=position.priceIn*.92
+      const stop=s.c<=position.priceIn*(1-loss/100)
       if(stop||exit)close(t,open,stop?'close stop':'signal')
     } else if(enter) {
-      const budget=cash*.5, units=budget/buy(open)
+      const budget=cash*(allocation/100), units=budget/buy(open)
       costs+=budget-units*open
       cash-=budget
       position={index:i,entry:stamp(t),priceIn:open*(1+slip),units,budget,remaining:units,paid:0,partialDate:null,partialPrice:null}
     }
     // A standing trigger can fire on the entry day. Never re-use its proceeds
     // before the last units exit. A partial sale does not create a second win.
-    if(exitMode==='scale'&&position&&!position.partialDate&&high>position.priceIn*1.05){
-      const ref=position.priceIn*1.05
-      position.paid=sellUnits(position.units*.75,ref)
-      position.remaining=position.units*.25
+    if(exitMode==='scale'&&position&&!position.partialDate&&high>position.priceIn*(1+target/100)){
+      const ref=position.priceIn*(1+target/100)
+      position.paid=sellUnits(position.units*fraction,ref)
+      position.remaining=position.units*(1-fraction)
       position.partialDate=stamp(t)
       position.partialPrice=ref*(1-slip)
     }
@@ -121,7 +126,7 @@ export function backtest(rows,id,options={}){
   const win=trades.filter(t=>t.profit>0).length
   const best=trades.reduce((top,t)=>!top||t.profit>top.profit?t:top,null)
   const attribution=best?{best:best.profit,exit:best.exit,other:cash-capital-best.profit}:null
-  return {id,capital,days,fee,slippage,exitMode,from:stamp(rows[start][0]),to:stamp(rows.at(-1)[0]),
+  return {id,...config,from:stamp(rows[start][0]),to:stamp(rows.at(-1)[0]),
     profit:cash-capital,net:cash/capital-1,drawdown,costs,win,trades,curve,exposed,attribution,
     hold:sell(rows.at(-1)[4])/buy(rows[start][1])-1}
 }

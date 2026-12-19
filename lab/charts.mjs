@@ -1,5 +1,6 @@
 import {stamp,DAY} from './history.mjs'
-export const money=(v,decimals=Math.abs(v)<2?4:2)=>'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals})
+const precision=v=>Math.abs(v)<.001?9:Math.abs(v)<.1?6:Math.abs(v)<2?4:2
+export const money=(v,decimals=precision(v))=>'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:decimals,maximumFractionDigits:decimals})
 export const usd=v=>(v<0?'−':v>0?'+':'')+money(v,2)
 export const pct=(v,signed=true)=>(v<0?'−':signed&&v>0?'+':'')+(Math.abs(v)*100).toFixed(2)+'%'
 export const direction=v=>v<0?'fall':v>0?'rise':''
@@ -21,7 +22,7 @@ export function equityGraph({id,curve,capital,net}){
 
 export function projection(el,rows,o){
   const w=Math.max(260,el.clientWidth), small=w<530,h=small?234:285
-  const right=w-(small?60:84), split=right*.55, left=6
+  const right=w-(o.price<.001?93:small?68:84), split=right*.55, left=6
   const history=rows.slice(-Math.min(366,Math.max(8,o.horizon+1)))
   const last=history.at(-1)[0]
   const bounds=history.map(r=>r[4]).concat(o.path.flatMap(p=>[p.low,p.high]))
@@ -34,7 +35,7 @@ export function projection(el,rows,o){
   const target=o.path.at(-1)
   const axes=Array.from({length:5},(_,i)=>{
     const v=min+(max-min)*i/4
-    const label=money(v,v>=100?0:v<2?4:2)
+    const label=money(v,v>=100?0:precision(o.price))
     return `<path d="M${left} ${y(v)}H${right}" stroke="#839fca33" stroke-dasharray="3 5"/><text x="${w-2}" y="${y(v)+4}" text-anchor="end">${label}</text>`
   }).join('')
   const date=(x,t,anchor)=>`<text x="${x}" y="${h-9}" text-anchor="${anchor}">${short(t)}${o.horizon===365?' ’'+stamp(t).slice(2,4):''}</text>`

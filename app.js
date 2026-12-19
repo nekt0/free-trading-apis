@@ -308,4 +308,17 @@ document.addEventListener('click',async event=>{
 })
 mobile.addEventListener('change',()=>{if(!$('directory').hidden){collapsed=false;render()}})
 window.addEventListener('hashchange',route)
+// A tab left open overnight must roll over when the next UTC candle closes.
+let displayedDay=Math.floor(Date.now()/86400000),lastRetry=0
+function refreshOutlook(){
+ if(document.hidden||!location.hash.startsWith('#outlook')||document.querySelector('dialog[open]'))return
+ const day=Math.floor(Date.now()/86400000)
+ const stale=$('lab').querySelector('.stale')&&Date.now()-lastRetry>=300000
+ if(day===displayedDay&&!stale)return
+ displayedDay=day
+ lastRetry=Date.now()
+ route()
+}
+document.addEventListener('visibilitychange',refreshOutlook)
+setInterval(refreshOutlook,60000)
 route()
