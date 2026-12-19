@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://opentape-nekt0.vercel.app/">
 <meta property="og:title" content="OpenTape — Free Trading APIs">
-<meta property="og:description" content="Try 42 public market data requests from 12 providers, directly in your browser. No API key required.">
+<meta property="og:description" content="Explore 42 public endpoints, check crypto forecasts, compare six spot strategies and export a bot prompt with OpenTape MCP.">
 <meta property="og:image" content="https://opentape-nekt0.vercel.app/social.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -81,7 +81,14 @@
 </dialog>
 <dialog id="movie" aria-label="OpenTape tour">
 <button data-close aria-label="Close video"><i data-i="close"></i></button>
-<video controls preload="none" playsinline poster="social.png" src="assets/opentape.mp4" aria-label="OpenTape walkthrough"></video></dialog>
+<video controls preload="none" playsinline width="1600" height="1000" poster="assets/tour-cover.webp" src="assets/opentape.mp4" aria-label="OpenTape walkthrough"></video>
+<div class="chapters" role="group" aria-label="Tour chapters">
+  <button data-seek="0" aria-current="true"><span>00:00</span>APIs</button>
+  <button data-seek="12"><span>00:12</span>AI Outlook</button>
+  <button data-seek="20"><span>00:20</span>Bot Prompts</button>
+  <button data-seek="30"><span>00:30</span>MCP</button>
+</div>
+</dialog>
 <dialog id="quotes" aria-label="Market chart">
 <div class="dialogtop"><h2 id="instrument"></h2><button aria-label="Close market chart" data-close><i data-i="close"></i></button></div>
 <div class="charttools"><div id="quotevalue"></div><div id="ranges"><button data-period="24">24H</button><button data-period="72">3D</button><button data-period="168">7D</button></div></div>

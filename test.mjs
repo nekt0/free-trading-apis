@@ -50,6 +50,23 @@ test('every endpoint has a working README target',()=>{
     assert(doc.toLowerCase().includes('## '+match[1].replaceAll('-',' ')+'\n'),match[1])
   }
 })
+test('tour chapters, strategy covers and local README images point to shipped files',()=>{
+  const html=read('index.html'), doc=read('README.md')
+  const chapters=[...html.matchAll(/data-seek="(\d+)"/g)].map(m=>+m[1])
+  assert.deepEqual(chapters,[...doc.matchAll(/opentape\.mp4#t=(\d+)/g)].map(m=>+m[1]))
+  assert.equal(chapters.length,4)
+  const paths=new Set([
+    ...[...doc.matchAll(/(?:src="|\]\()([\w./-]+\.(?:png|webp|gif))/g)].map(m=>m[1]),
+    ...bots.map(b=>'assets/bots/'+b.id+'.webp'),
+    ...[...html.matchAll(/(?:poster|src)="(assets\/[^"]+\.(?:webp|mp4))"/g)].map(m=>m[1])
+  ])
+  for(const file of paths){
+    const bytes=readFileSync(new URL(file,import.meta.url))
+    assert.ok(bytes.length>1000,file)
+    if(file.endsWith('.webp'))assert.equal(bytes.toString('ascii',8,12),'WEBP')
+    if(file.endsWith('.mp4'))assert.ok(bytes.indexOf('moov')>0&&bytes.indexOf('moov')<bytes.indexOf('mdat'))
+  }
+})
 test('bundled market charts use consistent hourly OHLC series',()=>{
   const context={window:{}}
   vm.runInNewContext(read('data.js'),context)
@@ -80,11 +97,11 @@ test('all 16 outlooks use completed outcomes and ordered percentiles',()=>{
     }
   }
 })
-test('capital, trade P&L and final equity reconcile across all 72 runs',()=>{
+test('capital, trade P&L and final equity reconcile across all 144 runs',()=>{
   for(const s of Object.keys(coins)){
     const rows=bars(s)
-    for(const b of bots)for(const days of [365,730,1095]){
-      const result=backtest(rows,b.id,{days})
+    for(const b of bots)for(const days of [365,730,1095])for(const exitMode of ['classic','scale']){
+      const result=backtest(rows,b.id,{days,exitMode})
       const {curve,capital,profit,drawdown,trades}=result
       assert.equal(curve.length,days+1)
       assert.equal(curve[0],capital)
@@ -106,14 +123,14 @@ test('a close breakout fills at the following open and a stop can gap through',(
   rows[100]=[100*DAY,100,115,100,112,10]
   rows[101]=[101*DAY,120,120,100,105,10]
   rows[102]=[102*DAY,90,100,90,100,10]
-  const r=backtest(rows,'channel',{days:365})
+  const r=backtest(rows,'channel',{days:365,exitMode:'classic'})
   assert.equal(r.trades.length,1)
   assert.equal(r.trades[0].entry,stamp(101*DAY))
   assert.equal(r.trades[0].exit,stamp(102*DAY))
   assert.equal(r.trades[0].reason,'close stop')
   const expected=5000*(90*.9995*.999/(120*1.0005*1.001)-1)
   assert.ok(Math.abs(r.profit-expected)<1e-7)
-  assert.ok(backtest(rows,'channel',{days:365,fee:60}).profit<r.profit)
+  assert.ok(backtest(rows,'channel',{days:365,fee:60,exitMode:'classic'}).profit<r.profit)
   assert.equal(features(rows,100).top(55),100)
   assert.throws(()=>verify(rows.slice(0,2).concat(rows.slice(3))),/Gap/)
 })
@@ -124,10 +141,42 @@ test('refresh deduplicates Coinbase rows and excludes incomplete days',async t=>
   const actual=await extend('BTC',rows.slice(0,1),rows[1][0],rows[4][0])
   assert.deepEqual(actual,rows.slice(0,-1))
 })
+test('central bands are nested and do not move the estimate or the accuracy comparison',()=>{
+  for(const symbol of Object.keys(coins))for(const h of horizons){
+    const rows=bars(symbol), core=outlook(rows,h), wide=outlook(rows,h,80)
+    assert.equal(core.validation.mae,wide.validation.mae)
+    assert.ok(core.validation.inside<=wide.validation.inside)
+    assert.ok(core.path.every((p,i)=>p.mid===wide.path[i].mid&&p.low>=wide.path[i].low&&p.high<=wide.path[i].high))
+    if(core.validation.windows){
+      assert.equal(core.validation.coverage,core.validation.inside/core.validation.windows)
+      assert.ok(Number.isFinite(core.validation.prior))
+    }
+  }
+})
+test('partial profits are taken once, strict trigger, no double counting or fictitious win',()=>{
+  const rows=Array.from({length:465},(_,i)=>[i*DAY,100,100,100,100,10])
+  const entry=110*1.0005,trigger=entry*1.05
+  rows[99]=[99*DAY,100,110,100,110,10]
+  rows[100]=[100*DAY,110,trigger,110,110,10]
+  rows[101]=[101*DAY,110,trigger+1,105,110,10]
+  rows[102]=[102*DAY,110,trigger+1,90,90,10]
+  rows[103]=[103*DAY,80,100,80,100,10]
+  const r=backtest(rows,'channel',{days:365})
+  const units=5000/(entry*1.001), partial=units*.75*trigger*.9995*.999
+  assert.equal(r.trades.length,1)
+  assert.equal(r.win,0)
+  assert.equal(r.trades[0].partialDate,stamp(DAY*101))
+  assert.equal(r.trades[0].exit,stamp(DAY*103))
+  assert.ok(Math.abs(r.curve[2]-(5000+partial+units*.25*110))<1e-7)
+  assert.ok(Math.abs(r.profit-(partial+units*.25*80*.9995*.999-5000))<1e-7)
+  assert.throws(()=>backtest(rows,'channel',{days:365,exitMode:'other'}))
+  assert.throws(()=>outlook(bars('BTC'),7,75))
+})
 test('each build prompt contains its parameters, rules and MCP call',()=>{
-  for(const b of bots)for(const s of Object.keys(coins)){
-    const p=promptFor(b.id,s,{days:730,fee:35,capital:4555})
-    for(const snippet of [b.rules,b.inspect,'bot_backtest',s+'-USD','4555','730','35 bps'])assert.ok(p.includes(snippet))
+  for(const b of bots)for(const s of Object.keys(coins))for(const exitMode of ['scale','classic']){
+    const p=promptFor(b.id,s,{days:730,fee:35,capital:4555,exitMode})
+    for(const snippet of [b.rules,b.inspect,'bot_backtest',s+'-USD','4555','730','35 bps','"exitMode":"'+exitMode+'"','730 4555 35 '+exitMode])assert.ok(p.includes(snippet))
+    assert.equal(p.includes('Activate the historical trigger'),exitMode==='scale')
     assert.ok(p.length>5000)
   }
   assert.throws(()=>promptFor('pulse','INVALID'))

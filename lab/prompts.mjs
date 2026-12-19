@@ -1,16 +1,16 @@
-import {byId,settings,slippage} from './strategies.mjs'
+import {byId,settings,slippage,exits} from './strategies.mjs'
 import {coins} from './history.mjs'
 
 export function promptFor(id,symbol,options={}){
   const bot=byId(id)
   if(!bot || !Object.hasOwn(coins,symbol))throw Error('Unknown bot or market')
-  const {capital,days,fee}=settings(options)
+  const {capital,days,fee,exitMode}=settings(options)
   const pair=symbol+'-USD'
-  const args=JSON.stringify({id,symbol,capital,days,fee})
+  const args=JSON.stringify({id,symbol,capital,days,fee,exitMode})
   return `Build ${bot.name}, a ${pair} spot trading bot with a local execution journal. Implement the project, run the tests, start the service and give me the exact commands and output. Use Node.js 22+, TypeScript in strict mode, SQLite, a decimal library for quantities and cash, and a minimal responsive dashboard. Deliver a lockfile, migrations, .env.example without credentials, a README and scripts for setup, backtest, scan, serve and test. Keep the signal engine pure and share it across all modes.
 
 01  CONNECT OPENTAPE
-Locate https://github.com/nekt0/free-trading-apis. If absent, clone it into a separate vendor directory. Preserve any existing edits. Configure a local stdio MCP server named opentape with command "node" and args [the absolute path to tape.mjs, "mcp"]. Confirm tools/list includes market_list, market_get, market_outlook and bot_backtest. Call market_list with {"query":"Coinbase"}, then bot_backtest with ${args}. Save its dates, trade count, net P&L, costs and drawdown as the comparison run. Call market_outlook with {"symbol":"${symbol}","horizon":7} for a separate research panel. Keep its forecast out of the trading rules. If the client cannot attach MCP, run node tape.mjs backtest ${id} ${symbol} ${days} ${capital} ${fee} inside the checkout. Report any failed call. Do not substitute a different market or calculate indicators on truncated market_get arrays.
+Locate https://github.com/nekt0/free-trading-apis. If absent, clone it into a separate vendor directory. Preserve any existing edits. Configure a local stdio MCP server named opentape with command "node" and args [the absolute path to tape.mjs, "mcp"]. Confirm tools/list includes market_list, market_get, market_outlook and bot_backtest. Call market_list with {"query":"Coinbase"}, then bot_backtest with ${args}. Save its dates, trade count, net P&L, costs and drawdown as the comparison run. Call market_outlook with {"symbol":"${symbol}","horizon":7} for a separate research panel. Keep its forecast out of the trading rules. If the client cannot attach MCP, run node tape.mjs backtest ${id} ${symbol} ${days} ${capital} ${fee} ${exitMode} inside the checkout. Report any failed call. Do not substitute a different market or calculate indicators on truncated market_get arrays.
 
 02  INGEST MARKET DATA
 Use Coinbase Exchange public REST at https://api.exchange.coinbase.com/products/${pair}/candles?granularity=86400 with start and end in UTC. Page through at most 290 days per request. Parse [time, low, high, open, close, volume], sort ascending, deduplicate by product and time, discard out-of-page and incomplete candles and persist raw responses with retrieval time. Require positive prices, valid highs and lows, finite volume and exact 86400-second spacing. Retry 429 and temporary 5xx responses with jitter, a cap of three retries and respect Retry-After. Pause signals on gaps until backfilled. Compare against lab/prices/${symbol}.json which uses [time, open, high, low, close, volume]. Pin the final completed UTC day and data version when checking parity.
@@ -19,6 +19,8 @@ Use Coinbase Exchange public REST at https://api.exchange.coinbase.com/products/
 ${bot.rules}
 Use only completed daily bars, no rounding of indicators. For a position open at the close, also exit if close ≤ 0.92 × entry fill price. This is a close-based exit and gaps can cause larger losses. A stop takes priority over a strategy exit. Never reverse or re-enter on an exit bar. Only one long position at a time. No shorts, borrowing, pyramiding or averaging down. The reference signal function is in lab/strategies.mjs under "${id}".
 ${bot.inspect}
+Exit mode = ${exitMode}. ${exits[exitMode]}
+${exitMode==='scale'?'Activate the historical trigger immediately after an entry fill, including that day. Never trigger on equality. Model proceeds as sold units × trigger × (1−s) × (1−f). Mark the remaining inventory plus cash and never re-invest until flat. An entry and its exits count as one trade. Net profit equals all proceeds after costs less the original budget. Store the partial exit date and price and use quantity-weighted prices across fills. Verify a target then a losing exit, no trigger at exact equality, no duplicate scale-out after restart and final liquidation after a partial sale. For live quotes report a trigger as an intent and only count confirmed fills.':''}
 
 04  REPRODUCE THE NUMBERS
 Load at least ${days+100} complete daily bars. Start flat with $${capital} cash. Use the first 100 or more bars solely for warm-up. For each of the final ${days} days evaluate yesterday’s close, then fill any decision at today's open with ${slippage} bps adverse slippage and ${fee} bps fee per side. Buy with 50% of available cash inclusive of fees. Let f = ${fee}/10000 and s = ${slippage}/10000. Units = budget / (open × (1+s) × (1+f)). Net sale = units × open × (1−s) × (1−f). Keep fractional units for parity. Mark daily equity at the close. Liquidate any remaining units at the final close with the same costs only for the historical report. Include that final trade in the win count if profitable. Measure peak-to-trough percentage drawdown starting from initial capital. Compare with 100% buy-and-hold over identical dates after both costs.

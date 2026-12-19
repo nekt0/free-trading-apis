@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import {coins,history,DAY,midnight} from './lab/history.mjs'
 import {horizons,outlook} from './lab/model.mjs'
-import {bots,byId,backtest,settings} from './lab/strategies.mjs'
+import {bots,byId,backtest,settings,exits} from './lab/strategies.mjs'
 import {promptFor} from './lab/prompts.mjs'
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url), 'utf8'))
 const index = new Map(catalog.map(e => [e.id, e]))
@@ -55,6 +55,7 @@ function concise(result) {
 const market={type:'string',enum:Object.keys(coins)}
 const strategyInput={type:'object',properties:{
   id:{type:'string',enum:bots.map(b=>b.id)},symbol:market,
+  exitMode:{type:'string',enum:Object.keys(exits),description:'scale takes 75% at +5%. classic exits the full position on the signal or stop.'},
   days:{type:'integer',enum:[365,730,1095]},capital:{type:'integer',minimum:100,maximum:1000000},
   fee:{type:'integer',minimum:0,maximum:200,description:'Basis points per side'}
 },required:['id'],additionalProperties:false}
@@ -72,15 +73,15 @@ async function research(name,args){
   const rows=await history(symbol)
   const source={symbol,quote:'USD',provider:'Coinbase Exchange',stale:rows.at(-1)[0]+DAY<midnight()}
   if(name==='market_outlook'){
-    const {path,...stats}=outlook(rows,horizon)
-    return {...source,...stats,model:'kNN, overlapping historical analogues, p10 / median / p90',range:path.at(-1)}
+    const {path,...stats}=outlook(rows,horizon,args.band)
+    return {...source,...stats,model:'Volatility-adjusted kNN with a regularized center. Overlapping historical observations.',range:path.at(-1)}
   }
   const {curve,trades,...report}=backtest(rows,id,args)
-  return {...source,...report,trades:trades.length,method:'Historical spot backtest. 50% allocation, next open fills, costs in bps per side.',rules:bot.rules}
+  return {...source,...report,trades:trades.length,method:'Historical spot backtest. 50% allocation, next open signal fills, costs in bps per side.',rules:bot.rules+' '+exits[report.exitMode]}
 }
 const tools = [
   {name:'market_outlook',description:'Nearest-neighbor historical scenarios for a USD pair. Check sample size, overlapping windows and walk-forward error. Rates are fractions.',
-    inputSchema:{type:'object',properties:{symbol:market,horizon:{type:'integer',enum:horizons}},required:['symbol','horizon'],additionalProperties:false}},
+    inputSchema:{type:'object',properties:{symbol:market,horizon:{type:'integer',enum:horizons},band:{type:'integer',enum:[50,80]}},required:['symbol','horizon'],additionalProperties:false}},
   {name:'bot_backtest',description:'Calculate a historical long-only strategy report on daily closes. Returns and drawdown are fractions. No orders.',inputSchema:strategyInput},
   {name:'bot_prompt',description:'Build instructions for a specific OpenTape strategy, market and backtest settings.',inputSchema:strategyInput},
   {name:'market_list',description:'Search the OpenTape catalog by keyword, category or provider.',
@@ -161,11 +162,11 @@ try{
   else if(command==='list')for(const e of find(args.join(' ')))console.log(e.id.padEnd(21),e.provider.padEnd(16),e.name)
   else if(command==='check')await check()
   else if(command==='get')console.log(JSON.stringify(await get(args[0]),null,2))
-  else if(command==='outlook')console.log(JSON.stringify(await research('market_outlook',{symbol:args[0],horizon:Number(args[1])}),null,2))
+  else if(command==='outlook')console.log(JSON.stringify(await research('market_outlook',{symbol:args[0],horizon:Number(args[1]),band:args[2]===undefined?50:Number(args[2])}),null,2))
   else if(command==='backtest'||command==='prompt'){
-    const [id,symbol,...nums]=args,[days,capital,fee]=nums.map(Number)
-    const value=await research('bot_'+command,{id,symbol,days,capital,fee})
+    const [id,symbol]=args,exitMode=args[5],[days,capital,fee]=args.slice(2,5).map(Number)
+    const value=await research('bot_'+command,{id,symbol,days,capital,fee,exitMode})
     console.log(typeof value==='string'?value:JSON.stringify(value,null,2))
-  }else console.log('node tape.mjs list [query] | get <id> | check | mcp | outlook BTC 7 | backtest|prompt <'+bots.map(b=>b.id).join('|')+'> [symbol days capital feeBps]')
+  }else console.log('node tape.mjs list [query] | get <id> | check | mcp | outlook BTC 7 [50|80] | backtest|prompt <'+bots.map(b=>b.id).join('|')+'> [symbol days capital feeBps scale|classic]')
 }catch(err){console.error(err.message);process.exitCode=1}
 }

@@ -41,13 +41,25 @@ function badge(v){
  const [color,d]=badges[v],bg=exchanges.includes(v)?'transparent':color
  return '<span aria-hidden="true" class="logo" style="background:'+bg+';color:'+(exchanges.includes(v)?color:'white')+'">'+(d.startsWith('<')?'<svg viewBox="0 0 24 24">'+d+'</svg>':d)+'</span>'
 }
+const tourVideo=$('movie').querySelector('video')
+const chapters=[...$('movie').querySelectorAll('[data-seek]')]
+function playTour(seconds){
+ tourVideo.currentTime=seconds
+ tourVideo.play().catch(()=>{})
+}
 $('watch').onclick=()=>{
  $('movie').showModal()
- const clip=$('movie').querySelector('video')
- clip.currentTime=0
- clip.play().catch(()=>{})
+ playTour(0)
 }
-$('movie').onclose=()=>$('movie').querySelector('video').pause()
+for(const chapter of chapters)chapter.onclick=()=>playTour(Number(chapter.dataset.seek))
+tourVideo.addEventListener('timeupdate',()=>{
+ const active=chapters.filter(chapter=>Number(chapter.dataset.seek)<=tourVideo.currentTime).at(-1)
+ for(const chapter of chapters){
+  if(chapter===active)chapter.setAttribute('aria-current','true')
+  else chapter.removeAttribute('aria-current')
+ }
+})
+$('movie').onclose=()=>tourVideo.pause()
 for(const modal of document.querySelectorAll('dialog'))modal.addEventListener('click',e=>{
  if(e.target!==modal)return
  const rect=modal.getBoundingClientRect()

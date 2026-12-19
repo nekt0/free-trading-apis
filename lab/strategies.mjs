@@ -34,13 +34,18 @@ export const bots=[
     signal:s=>[s.avg(20)>s.avg(100)&&s.prev<=s.avg(10,1)&&s.c>s.avg(10),s.c<s.avg(20)||s.avg(20)<=s.avg(100)]}
 ]
 export const byId=id=>bots.find(b=>b.id===id)
-export const defaults={capital:10000,days:1095,fee:10}
+export const defaults={capital:10000,days:1095,fee:10,exitMode:'scale'}
+export const exits={
+  scale:'After entry, sell 75% of the original units once if a daily high strictly exceeds 105% of the entry fill price. Use the 105% level less sell slippage and fees. Keep the last 25% until the normal exit. A pending full exit at the open takes priority.',
+  classic:'Hold all units until the normal exit. Do not take partial profits.'
+}
 export const slippage=5
-export function settings({capital=defaults.capital,days=defaults.days,fee=defaults.fee}={}){
+export function settings({capital=defaults.capital,days=defaults.days,fee=defaults.fee,exitMode=defaults.exitMode}={}){
   if(!Number.isInteger(capital)||capital<100||capital>1000000)throw Error('Capital must be $100–$1,000,000')
   if(![365,730,1095].includes(days))throw Error('Choose 365, 730 or 1095 days')
   if(!Number.isInteger(fee)||fee<0||fee>200)throw Error('Fee must be 0–200 bps')
-  return {capital,days,fee}
+  if(!Object.hasOwn(exits,exitMode)||typeof exitMode!=='string')throw Error('Unknown exit mode')
+  return {capital,days,fee,exitMode}
 }
 export function features(rows,i){
   if(i<99||i>=rows.length)throw Error('Need 100 completed candles')
@@ -62,7 +67,7 @@ export function features(rows,i){
 export function backtest(rows,id,options={}){
   const bot=byId(id)
   if(!bot)throw Error('Unknown bot')
-  const {capital,days,fee}=settings(options)
+  const {capital,days,fee,exitMode}=settings(options)
   verify(rows)
   if(rows.length<days+100)throw Error('Insufficient warm-up data')
   const start=rows.length-days, rate=fee/10000, slip=slippage/10000
@@ -70,16 +75,22 @@ export function backtest(rows,id,options={}){
   const trades=[],curve=[capital]
   const buy=open=>open*(1+slip)*(1+rate)
   const sell=open=>open*(1-slip)*(1-rate)
-  function close(t,ref,reason){
-    const {units,budget,...entry}=position
+  function sellUnits(units,ref){
     const proceeds=units*sell(ref)
     costs+=units*ref-proceeds
     cash+=proceeds
-    trades.push({...entry,units,exit:stamp(t),priceOut:ref*(1-slip),profit:proceeds-budget,reason})
+    return proceeds
+  }
+  function close(t,ref,reason){
+    const {units,remaining,budget,paid,partialDate,partialPrice,...entry}=position
+    const proceeds=paid+sellUnits(remaining,ref)
+    const finalPrice=ref*(1-slip)
+    const priceOut=partialDate ? .75*partialPrice+.25*finalPrice : finalPrice
+    trades.push({...entry,units,partialDate,partialPrice,exit:stamp(t),finalPrice,priceOut,profit:proceeds-budget,reason})
     position=null
   }
   for(let i=start;i<rows.length;i++){
-    const [t,open,,,last]=rows[i]
+    const [t,open,high,,last]=rows[i]
     const s=features(rows,i-1)
     const [enter,exit]=bot.signal(s,position?i-position.index:0)
     if(position){
@@ -89,11 +100,20 @@ export function backtest(rows,id,options={}){
       const budget=cash*.5, units=budget/buy(open)
       costs+=budget-units*open
       cash-=budget
-      position={index:i,entry:stamp(t),priceIn:open*(1+slip),units,budget}
+      position={index:i,entry:stamp(t),priceIn:open*(1+slip),units,budget,remaining:units,paid:0,partialDate:null,partialPrice:null}
+    }
+    // A standing trigger can fire on the entry day. Never re-use its proceeds
+    // before the last units exit. A partial sale does not create a second win.
+    if(exitMode==='scale'&&position&&!position.partialDate&&high>position.priceIn*1.05){
+      const ref=position.priceIn*1.05
+      position.paid=sellUnits(position.units*.75,ref)
+      position.remaining=position.units*.25
+      position.partialDate=stamp(t)
+      position.partialPrice=ref*(1-slip)
     }
     if(position)exposed++
     if(i===rows.length-1&&position)close(t,last,'end of window')
-    const equity=cash+(position?.units||0)*last
+    const equity=cash+(position?.remaining||0)*last
     peak=Math.max(peak,equity)
     drawdown=Math.max(drawdown,1-equity/peak)
     curve.push(equity)
@@ -101,7 +121,7 @@ export function backtest(rows,id,options={}){
   const win=trades.filter(t=>t.profit>0).length
   const best=trades.reduce((top,t)=>!top||t.profit>top.profit?t:top,null)
   const attribution=best?{best:best.profit,exit:best.exit,other:cash-capital-best.profit}:null
-  return {id,capital,days,fee,slippage,from:stamp(rows[start][0]),to:stamp(rows.at(-1)[0]),
+  return {id,capital,days,fee,slippage,exitMode,from:stamp(rows[start][0]),to:stamp(rows.at(-1)[0]),
     profit:cash-capital,net:cash/capital-1,drawdown,costs,win,trades,curve,exposed,attribution,
     hold:sell(rows.at(-1)[4])/buy(rows[start][1])-1}
 }

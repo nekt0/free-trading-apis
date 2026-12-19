@@ -4,8 +4,9 @@
 
 <p align="center">
   <a href="https://opentape-nekt0.vercel.app/"><b>🌐 Playground</b></a> &nbsp;·&nbsp;
-  <a href="https://opentape-nekt0.vercel.app/#outlook"><b>AI Outlook</b></a> &nbsp;·&nbsp;
-  <a href="https://opentape-nekt0.vercel.app/#bots"><b>Bot Prompts</b></a> &nbsp;·&nbsp;
+  <a href="#market-outlook"><b>AI Outlook</b></a> &nbsp;·&nbsp;
+  <a href="#bot-prompts"><b>Bot Prompts</b></a> &nbsp;·&nbsp;
+  <a href="#compare-exits"><b>Backtests</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>⚡ Quick start</b></a> &nbsp;·&nbsp;
   <a href="#walkthrough"><b>🎬 Video</b></a> &nbsp;·&nbsp;
   <a href="#markets"><b>📈 Markets</b></a> &nbsp;·&nbsp;
@@ -22,13 +23,16 @@
 
 ## Quick start
 
-**OpenTape** lets you query public market data in a browser, a terminal or an MCP client. Pick one of **42 endpoints from 12 providers** and see the actual response before writing code.
+**OpenTape** brings **42 public endpoints from 12 providers**, four crypto markets and six trading strategies into one browser workspace. Try an API, inspect a forecast and turn a backtest into a build prompt for your coding agent.
 
 The providers publish these specific requests without requiring an API key. You can fetch quotes, order books and blockchain data without signing in. Each provider sets its own rate limits, regional access and data terms.
 
 | I want to… | Start here | What I get |
 | --- | --- | --- |
 | Check the latest BTC trade | [Coinbase ticker](https://opentape-nekt0.vercel.app/#ticker) | Last price, bid, ask and trade time |
+| Check a weekly forecast | [AI Outlook](https://opentape-nekt0.vercel.app/#outlook/BTC/7) | Two price ranges and past errors |
+| Test a strategy | [Bot Prompts](https://opentape-nekt0.vercel.app/#bots) | Equity curve, costs, drawdown and a CSV trade log |
+| Build a trading bot | [Build a bot](#build-a-bot) | Strategy rules, implementation steps and tests |
 | Compare two order books | [Spread script](examples/spreads.mjs) | Dollar spreads and basis points |
 | Build a data pipeline | [Download the catalog](https://opentape-nekt0.vercel.app/catalog.json) | URLs, response fields and parsing notes |
 | Use a local tool | [Connect MCP](#mcp) | Search and fetch data by endpoint ID |
@@ -49,51 +53,101 @@ node tape.mjs get funding
 node tape.mjs get depth
 ```
 
+## Walkthrough
+
+<p align="center">
+  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><img src="assets/tour.gif" width="100%" alt="BTC price ranges, historical checks and the six strategy cards in OpenTape"></a><br>
+  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><b>▶ Watch the full 40-second tour · 60 fps</b></a> &nbsp;·&nbsp;
+  <a href="https://opentape-nekt0.vercel.app/">Open the interactive tour ↗</a>
+</p>
+
+| Chapter | Try it on the site |
+| --- | --- |
+| [00:00 · Market data](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=0) | Choose [OKX funding](https://opentape-nekt0.vercel.app/#funding) and run the request. Find `fundingRate` in the JSON, then switch between Python, JavaScript and cURL. |
+| [00:12 · AI Outlook](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=12) | Open [BTC for 30 days](https://opentape-nekt0.vercel.app/#outlook/BTC/30), switch from 50% to 80% and check how many past closes landed inside. |
+| [00:20 · Bot Prompts](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=20) | Compare the [six strategies](https://opentape-nekt0.vercel.app/#bots) on one market. Change the exit rule and inspect the trades. |
+| [00:30 · MCP](https://opentape-nekt0.vercel.app/assets/opentape.mp4#t=30) | Open [Pulse](https://opentape-nekt0.vercel.app/#bots/pulse), select **Connect MCP** and copy the build prompt into your coding agent. |
+
 ## Market outlook
 
-[AI Outlook](https://opentape-nekt0.vercel.app/#outlook/BTC/7) compares BTC, ETH, SOL and XRP with earlier periods in the same USD market. Choose 1, 7, 30 or 365 days. The model runs in your browser or in Node.js. No hosted model or API key is required.
+[AI Outlook](https://opentape-nekt0.vercel.app/#outlook/BTC/7) compares the latest completed daily candle with earlier periods in the same market. Choose **BTC, ETH, SOL or XRP** and a horizon of **1, 7, 30 or 365 days**. Calculations run locally in the browser or Node.js.
 
-The [nearest-neighbor model](lab/model.mjs) compares four volatility-adjusted returns, recent volatility and distance from the 60-day closing high. Every match needs a complete forward outcome. The line shows median prices and the band spans the 10th to 90th percentiles across matches. Overlapping samples can reflect the same market move, especially on the annual horizon. Check the walk-forward error against an unchanged-price baseline before using a result.
+[![Bitcoin outlook with the estimated weekly close, central price range and past error against a flat price](assets/guide-outlook.webp)](https://opentape-nekt0.vercel.app/#outlook/BTC/7)
+
+| On the chart | How to read it |
+| --- | --- |
+| [50% range](https://opentape-nekt0.vercel.app/#outlook/BTC/7) | The middle half of the model distribution, from the 25th to the 75th percentile. |
+| [80% range](https://opentape-nekt0.vercel.app/#outlook/BTC/7?band=80) | Extends the bounds to the 10th and 90th percentiles. The central estimate stays the same. |
+| Inside range | Past closes inside those bounds divided by the number of historical checks. The observed share can differ from the selected percentage. |
+| Model error vs. flat price error | Compare average absolute return errors with the result of simply carrying the last close forward. Lower is better. |
+
+The [model](lab/model.mjs) looks for similar returns over four time scales, recent volatility and distance from a 60-day high. It adjusts historical moves for volatility and pulls the median toward zero. For annual ranges it also considers trailing one-year volatility. Every forecast check uses only completed outcomes available on its starting date.
+
+[See all 16 market and horizon combinations](research/RESULTS.md#forecast-checks). On the bundled history, the adjusted estimate reduced average daily and monthly error versus the previous method. Weekly error rose slightly. The unchanged-price baseline still did better over 30 days. Annual checks are sparse and several historical matches can describe the same market cycle.
+
+```sh
+node tape.mjs outlook BTC 7 50
+node tape.mjs outlook ETH 30 80
+```
 
 ## Bot prompts
 
-[Open the strategy library](https://opentape-nekt0.vercel.app/#bots). Choose the market, capital, fee and test window. Open a strategy to see how much of the result came from its best trade. Download the trades or copy the full build prompt into your coding agent with [OpenTape MCP](#mcp) connected.
+[Choose a bot](https://opentape-nekt0.vercel.app/#bots) and set the market, period, exit rule, starting capital and fee. The chart, trade list and exported instructions all use your settings. Copy the page URL to share the same configuration.
 
-| Strategy | Default pair | Entry logic |
+[![Six trading strategies with individual covers, equity curves, win rates and drawdowns](assets/guide-bots.webp)](https://opentape-nekt0.vercel.app/#bots)
+
+| Strategy | Default pair | Entry signal |
 | --- | --- | --- |
-| [Meridian](https://opentape-nekt0.vercel.app/#bots/meridian) | BTC/USD | Six-day momentum adjusted for volatility |
-| [Horizon](https://opentape-nekt0.vercel.app/#bots/channel) | ETH/USD | Close above the previous 55 daily highs |
-| [Nightweave](https://opentape-nekt0.vercel.app/#bots/nightweave) | SOL/USD | Two standard deviations below the mean in an uptrend |
-| [Orbit](https://opentape-nekt0.vercel.app/#bots/orbit) | BTC/USD | Fast moving average above the slow average |
-| [Pulse](https://opentape-nekt0.vercel.app/#bots/pulse) | XRP/USD | Twenty-day breakout confirmed by volume |
-| [Vector](https://opentape-nekt0.vercel.app/#bots/vector) | ETH/USD | Price reclaims its ten-day average during an uptrend |
+| [Meridian](https://opentape-nekt0.vercel.app/#bots/meridian) | BTC/USD | Six-day momentum exceeds one volatility unit and price closes above its 50-day average. |
+| [Horizon](https://opentape-nekt0.vercel.app/#bots/channel) | ETH/USD | Price closes above the previous 55 daily highs. |
+| [Nightweave](https://opentape-nekt0.vercel.app/#bots/nightweave) | SOL/USD | Price closes two standard deviations below its 20-day mean while above its 100-day mean. |
+| [Orbit](https://opentape-nekt0.vercel.app/#bots/orbit) | BTC/USD | The 20-day average is above the 100-day average. |
+| [Pulse](https://opentape-nekt0.vercel.app/#bots/pulse) | XRP/USD | Price breaks a 20-day high on more than 1.5 times recent average volume. |
+| [Vector](https://opentape-nekt0.vercel.app/#bots/vector) | ETH/USD | Price reclaims its ten-day average during an uptrend. |
 
-The [backtest](lab/strategies.mjs) uses 50% of cash per entry, one long spot position, next-open fills and a stop evaluated at the close. Fees default to 10 basis points with an additional 5 basis points of adverse slippage per side. Remaining inventory is sold at the final close. Drawdown uses end-of-day equity. Results are historical and can change with the date and cost assumptions. Neither the site nor the MCP server submits orders.
+### Compare exits
+
+**Partial at +5%** sells 75% of the original units once when the daily high exceeds 105% of the entry fill. The last 25% follows the normal exit. **Full exit** keeps the entire position until the signal, stop or end of the test. One position counts as one trade, including all partial fills. A win requires a positive result after costs.
+
+The same 121 positions across six historical runs produced **61 profitable trades with partial exits** and **43 with full exits**. Partial exits lowered both drawdown and net profit on all six default pairs. The rule was selected after inspecting this history, so the comparison is in-sample.
+
+| Strategy | Partial wins | Full wins | Partial net P&L | Full net P&L |
+| --- | ---: | ---: | ---: | ---: |
+| Meridian | 16/36 · 44.44% | 14/36 · 38.89% | $867.00 | $1,114.63 |
+| Horizon | 6/8 · 75.00% | 4/8 · 50.00% | $1,055.67 | $2,408.15 |
+| Nightweave | 6/9 · 66.67% | 5/9 · 55.56% | $688.08 | $1,384.71 |
+| Orbit | 7/13 · 53.85% | 4/13 · 30.77% | $269.22 | $2,303.91 |
+| Pulse | 9/16 · 56.25% | 6/16 · 37.50% | $2,221.94 | $12,264.14 |
+| Vector | 17/39 · 43.59% | 10/39 · 25.64% | $1,195.61 | $4,422.21 |
+
+[Reproduce the comparison](research/RESULTS.md) with `node research/report.mjs`. Each run starts with $10,000 on December 20, 2023 and ends December 18, 2026 UTC. The [backtest](lab/strategies.mjs) allocates 50% of cash to one long spot position. Signals and the 8% close-based stop fill at the following open. Each fill includes a 10 bps fee and 5 bps of adverse slippage. Remaining units sell at the final close. Drawdown uses daily closing equity.
+
+### Build a bot
+
+[![Pulse strategy with its equity chart, cost breakdown, signal rules, CSV export and build prompt](assets/guide-pulse.webp)](https://opentape-nekt0.vercel.app/#bots/pulse)
+
+1. Open [Pulse on XRP](https://opentape-nekt0.vercel.app/#bots/pulse). Check **Best trade** and **Other** to see how much one position affected the result. Use **Trades CSV** to inspect each fill.
+2. [Connect OpenTape MCP](#mcp). Choose **Copy prompt** or **Save .md**. Each [prompt](lab/prompts.mjs) specifies candle ingestion, exact entry and exit rules, position sizing, restart handling and tests.
+3. Ask your coding agent to reconcile the generated strategy against `bot_backtest` on the same dates. Check the first differing fill, net result, drawdown and fees. Repeat with higher fees and delayed execution.
 
 ```sh
-node tape.mjs outlook SOL 30
-node tape.mjs backtest meridian BTC 1095 10000 10
-node tape.mjs prompt meridian BTC 1095 10000 10 > meridian.md
+node tape.mjs backtest pulse XRP 1095 10000 10 scale
+node tape.mjs backtest pulse XRP 1095 10000 10 classic
+node tape.mjs prompt pulse XRP 1095 10000 10 scale > pulse.md
 ```
 
-The last three arguments specify days, starting USD and fee in basis points per side. The browser and CLI load [daily bars](lab/prices) and request missing closed days from [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles). If that fails, check the displayed cutoff or the CLI's `stale` flag. To rebuild the files, run `node research/collect.mjs`. For local web development serve this directory over HTTP, for example with `python -m http.server 8080 --bind 127.0.0.1` in a checkout without secrets.
+The arguments are strategy ID, symbol, days, starting USD, fee in basis points per side and exit mode. Use `scale` for a partial sale or `classic` for a full exit. The site and MCP server only read public data and run calculations. The instructions for a separate trading app require approval for each real order.
+
+<details>
+<summary>Data freshness, local development and research references</summary>
+
+The browser and CLI load [daily bars](lab/prices) and fetch missing closed days from [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles). If that fails, check the displayed cutoff or the CLI's `stale` flag. The bundled research report stays fixed until rebuilt.
+
+To refresh all four files, run `node research/collect.mjs` followed by `node research/report.mjs`. For a local web server, run `python -m http.server 8080 --bind 127.0.0.1` in a checkout without secrets.
 
 Research background includes [Hudson and Urquhart on technical rules](https://link.springer.com/article/10.1007/s10479-019-03357-1) and [Gerritsen et al. on Bitcoin breakouts](https://www.sciencedirect.com/science/article/abs/pii/S1544612319303770). The parameters and calculations here belong to OpenTape.
 
-## Walkthrough
-
-Watch how to go from a chart to a working market data request. Open the BTC chart, switch from Coinbase to Binance, then choose **OKX → Futures → Perpetual funding rate**. The response shows the rate and the time it applies to.
-
-[![OpenTape in action. Open a chart, filter futures, run a funding request and connect MCP.](assets/tour.gif)](https://opentape-nekt0.vercel.app/assets/opentape.mp4)
-
-<p align="center">
-  <a href="https://opentape-nekt0.vercel.app/assets/opentape.mp4"><b>▶ Watch the 26-second video</b></a> &nbsp;·&nbsp;
-  <a href="https://opentape-nekt0.vercel.app/"><b>Open the playground ↗</b></a>
-</p>
-
-**Try it yourself** with [OKX funding](https://opentape-nekt0.vercel.app/#funding). Click **Run request** and find `fundingRate` in the JSON. Multiply the decimal by 100 to display it as a percentage. Switch between Python, JavaScript and cURL to bring the same request into your code.
-
-Use **Copy link** to share a whole exchange. Use **Share** in the request panel for a single endpoint. Bookmarks stay in your browser.
+</details>
 
 ## Markets
 
@@ -202,13 +256,17 @@ Use the local [stdio server](https://modelcontextprotocol.io/specification/2025-
 | --- | --- | --- |
 | `market_list` | `{"query":"Kraken"}` | Matching endpoint IDs, names and categories |
 | `market_get` | `{"id":"depth"}` | Provider response, source URL, UTC retrieval time and parsing guide |
-| `market_outlook` | `{"symbol":"ETH","horizon":30}` | Matched outcomes, projected range and walk-forward errors |
-| `bot_backtest` | `{"id":"channel","symbol":"ETH","days":730,"capital":10000,"fee":10}` | Net result, drawdown, benchmark, costs and best-trade attribution |
-| `bot_prompt` | `{"id":"nightweave","symbol":"SOL"}` | Strategy-specific build instructions with the chosen settings |
+| `market_outlook` | `{"symbol":"ETH","horizon":30,"band":80}` | Price range, historical coverage and errors against both previous and flat estimates |
+| `bot_backtest` | `{"id":"pulse","symbol":"XRP","days":1095,"capital":10000,"fee":10,"exitMode":"scale"}` | Wins, trade count, net result, drawdown, costs and best-trade contribution |
+| `bot_prompt` | `{"id":"pulse","symbol":"XRP","exitMode":"classic"}` | Full build instructions using the original exit rule |
 
 Try this after connecting.
 
 > Fetch BTC perpetual funding, open interest and mark price on OKX. Include the contract, units, funding time, retrieval time in UTC and all source URLs.
+
+For a strategy comparison, paste this into your MCP client.
+
+> Run bot_backtest twice for Pulse on XRP/USD over 1,095 days with $10,000 and a 10 bps fee. Change only exitMode between scale and classic. Verify the dates and trade counts match. Put wins, net P&L, maximum drawdown and profit excluding the largest winner side by side. Use bot_prompt to export the scale settings.
 
 The server accepts named catalog entries, supported symbols and preset strategies. For `market_get`, arrays over 32 items keep the first and last 16, with truncation recorded in `omitted`. Use the CLI for complete arrays. [Download SKILL.md](SKILL.md) for reusable instructions.
 
@@ -216,12 +274,14 @@ The server accepts named catalog entries, supported symbols and preset strategie
 
 ```sh
 node --test test.mjs
+node research/report.mjs
 node tape.mjs check
 ```
 
 | Check | What it verifies |
 | --- | --- |
-| Offline tests | Catalog consistency, MCP handshake, search and input handling |
+| Offline tests | Catalog links, MCP input validation, forecast ranges and 144 backtest configurations |
+| Research report | Rebuilds the [exit and forecast tables](research/RESULTS.md) from the bundled candles |
 | Network check | Each URL returns the expected field. Transient connection failures get one retry. |
 
 If a browser blocks a request, try its cURL command to see the provider’s response. If a provider rate-limits you, wait before retrying. The hosted price strip refreshes Coinbase candles every two minutes while the tab is visible. Opening `index.html` locally starts with a dated snapshot. **Run request** still calls the selected provider directly.

@@ -68,7 +68,7 @@
 .matches{flex-wrap:wrap;gap:14px 26px;font:12px var(--mono)}
 .stale{margin:12px 0;padding:12px;border-radius:9px;background:#deaf4b13;color:#ffd699}
 .stale button{margin-left:12px}
-#tuning{background:#0d1524e8;backdrop-filter:blur(15px);display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr auto;gap:16px;align-items:end;padding:17px 21px}
+#tuning{background:#0d1524e8;backdrop-filter:blur(15px);display:grid;grid-template-columns:1.25fr .9fr 1.2fr 1fr .8fr auto;gap:16px;align-items:end;padding:17px 21px}
 #tuning label{min-width:0;font-size:12px;color:#a8b9d1;font-weight:490}
 #tuning :is(input,select){display:block;border-radius:7px;border:1px solid #273348;background:#090f1a;color:#f2f6ff;margin-top:7px;min-width:0;width:100%;height:38px;padding:0 10px;font:13px Inter,sans-serif}
 #tuning button{background:#1c3152;color:#c4dfff;border-color:#36507a;min-height:38px}
@@ -79,9 +79,19 @@
 .strategy{background:linear-gradient(148deg,#101929,#0b101a 48%,#0b111c);transition:border-color .2s}
 .strategy:hover{border-color:#3e5477}
 .strategy>a{display:block;flex:1;border-radius:10px}
-.bot-title{gap:12px}
-.motif{width:42px;height:42px;display:grid;place-items:center;flex-shrink:0;border-radius:12px;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent);border:1px solid color-mix(in srgb,var(--accent) 21%,transparent)}
-.motif svg{width:26px;height:26px}
+.panel.strategy{--pad:clamp(16px,1.5vw,22px);padding:var(--pad);overflow:hidden}
+.bot-title{margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;position:relative;isolation:isolate;align-items:flex-end;aspect-ratio:2.65;min-height:122px;padding:var(--pad);overflow:hidden;text-shadow:0 2px 10px #000}
+.bot-title img,.bot-title:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.bot-title img{transition:transform .65s cubic-bezier(.25,.6,.3,1)}
+.bot-title:after{content:"";z-index:-1;background:linear-gradient(90deg,#04081394,transparent 63%),linear-gradient(0deg,#0b111cf2 0%,#05091635 45%,transparent 70%)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.cards .strategy:hover img{transform:scale(1.055)}}
+.bot-title h2{font-size:clamp(24px,2.05vw,31px);font-weight:570;letter-spacing:-1.2px}
+.bot-title>div>span{color:#d9e7fc;font-size:13px}
+.bot-title .coin{position:absolute;right:14px;top:13px;background:#040912ad;border:1px solid #fff3;padding:5px 8px;border-radius:20px;backdrop-filter:blur(9px);font-size:11px;letter-spacing:.25px}
+.coin svg{width:15px;height:15px}
+.band-row .switch a{font-size:12px;padding:6px 10px}
+.band-row{flex-wrap:wrap;gap:8px}
+.graph-panel .legend{gap:14px}
 .bot-title span,.pnl small{font-size:12px;color:#a1afc5;display:block;margin-top:4px}
 .coin{margin-left:auto;gap:6px;font-size:12px;font-weight:540}
 .strategy p{font-size:13px;margin:16px 0}
@@ -109,17 +119,21 @@
 .contribution span{font:13px var(--mono)}
 .instructions>p{font-size:13px;margin:12px 0 17px}
 #longPrompt{background:#070c14;border:1px solid #1c273a;border-radius:10px;flex:1 0 400px;max-height:72vh;padding:20px;font-size:13px;line-height:1.75;color:#c0d1e9}
+@media(min-width:811px){
+ .instructions #longPrompt{max-height:none;min-height:0;height:0;flex:1 1 0}
+}
 @media(max-width:1080px){
  .sections{margin-left:18px;gap:0}.sections a{font-size:12px;padding:10px}
  .navright{gap:15px}.identity span{display:none}
  .lab-head{padding-top:54px}.lab-head p{font-size:14px}
  .graph-panel,.forecast-info,.strategy,.instructions{padding:18px}
  .cards{gap:13px}.buttons{gap:7px}.buttons>*{font-size:12px}
- .bot-title{gap:9px}.motif{width:37px;height:37px}
+ .bot-title{gap:9px}
  .coins a{padding:9px 12px}
  .validation dl{gap:20px}
 }
 @media(max-width:960px){
+ #tuning{grid-template-columns:repeat(3,minmax(0,1fr))}
  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
  .lab-head{flex-wrap:wrap;padding:48px 0 24px;gap:20px}
  .lab-head p{max-width:500px}
@@ -149,9 +163,13 @@
  .forecast-info .lab-tag{margin-bottom:18px}
 }
 @media(max-width:670px){
+ .band-row .legend{font-size:11px;gap:10px}
+ .band-row .legend span:before{width:10px}
+ .band-row .switch a{padding:6px}
+ .panel.strategy{--pad:17px}
  .cards{grid-template-columns:1fr}
  #tuning{grid-template-columns:1fr 1fr;gap:12px}
- #tuning button{grid-column:1/-1}
+ #tuning button{font-size:12px;padding:0 6px;height:38px}
  .strategy>a p{min-height:0}
  .strategy,.instructions{padding:20px}
  .buttons>*{font-size:13px}
@@ -173,6 +191,9 @@
  #longPrompt{padding:13px;font-size:12px}
 }
 @media(max-width:390px){
+ .panel.strategy{--pad:14px}
+ .band-row{justify-content:center}
+ .band-row .switch a{padding:5px 9px}
  .brand{font-size:16px;gap:4px}.brand img{width:23px}
  .navright .identity{display:none}
  .navright button,.navright .secondary{font-size:11px}

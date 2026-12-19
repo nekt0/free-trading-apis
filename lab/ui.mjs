@@ -1,6 +1,6 @@
 import {history,coins,DAY,midnight,stamp} from './history.mjs'
 import {outlook,horizons} from './model.mjs'
-import {backtest,bots,byId,defaults,settings,slippage} from './strategies.mjs'
+import {backtest,bots,byId,defaults,settings,slippage,exits} from './strategies.mjs'
 import {promptFor} from './prompts.mjs'
 import {projection,equityGraph,pct,usd,money,direction} from './charts.mjs'
 
@@ -30,8 +30,9 @@ const link=(bot='',config={},symbol='')=>{
 function reportView(symbol,h,o,icon){
   const name=coins[symbol],{low,mid,high}=o.path.at(-1), v=o.validation
   const trend=mid/o.price-1
-  const asset=s=>seg('#outlook/'+s+'/'+h,logo(s)+s,symbol===s)
-  const period=(n,i)=>seg('#outlook/'+symbol+'/'+n,labels[i],h===n)
+  const route=(s,n,width=o.band)=>'#outlook/'+s+'/'+n+(width===80?'?band=80':'')
+  const asset=s=>seg(route(s,h),logo(s)+s,symbol===s)
+  const period=(n,i)=>seg(route(symbol,n),labels[i],h===n)
   const limits=h===365?'Annual windows overlap heavily. A few market cycles can dominate this estimate.':'Some matches share trading days, so their outcomes can move together.'
   const verdict=v.windows<5?'Too few independent periods to compare errors.':v.mae>v.flat?'The unchanged-price baseline had a smaller error.':'The model matched or improved on the unchanged-price baseline.'
   return `
@@ -45,13 +46,14 @@ function reportView(symbol,h,o,icon){
         </div>
         <div class="big-value">${money(o.price)} <small>Daily close · ${o.asOf} UTC</small></div>
         <div id="projection" tabindex="0" aria-label="Price chart. Use left and right arrows to inspect dates."></div>
-        <div class="legend"><span>Close</span><span>Median</span><span>P10–P90</span></div>
+        <div class="spread band-row"><div class="legend"><span>Close</span><span>Estimate</span><span>Range</span></div>
+        <div class="switch" aria-label="Model range">${[50,80].map(v=>seg(route(symbol,h,v),v+'%',o.band===v)).join('')}</div></div>
       </section>
       <section class="panel forecast-info">
         <div class="lab-tag">${icon('orbit')} ${h}-day outlook</div>
-        <div class="muted">Median close · ${o.target}</div>
+        <div class="muted">Estimated close · ${o.target}</div>
         <div class="big-value">${money(mid)} ${colored(trend)}</div>
-        <dl class="limits">${stat('Lower · P10',money(low))}${stat('Upper · P90',money(high))}</dl>
+        <dl class="limits">${stat('Lower · P'+o.lower,money(low))}${stat('Upper · P'+o.upper,money(high))}</dl>
         <p>${o.up} of ${o.count} similar periods ended higher. ${name} moved ${pct(o.week)} over the past week and ${pct(o.month)} over 30 days.</p>
         <div class="upbar"><div style="width:${100*o.up/o.count}%"></div></div>
         <div class="spread ratios"><span>${o.up} higher</span><span>${o.count-o.up} flat or lower</span></div>
@@ -60,27 +62,20 @@ function reportView(symbol,h,o,icon){
     </div>
     <section class="panel validation">
       <div><h2>Model check</h2><p>${verdict} ${limits}</p></div>
-      <dl>${stat('Test windows',v.windows)}${stat('Model error',v.windows?pct(v.mae,false):'—')}${stat('Flat price error',v.windows?pct(v.flat,false):'—')}</dl>
+      <dl>${stat('Inside range',v.windows?v.inside+' / '+v.windows:'—')}${stat('Model error',v.windows?pct(v.mae,false):'—')}${stat('Flat price error',v.windows?pct(v.flat,false):'—')}</dl>
     </section>
     <details class="panel methodology">
       <summary>How the model works</summary>
       <p>OpenTape fits a k-nearest neighbors model to ${o.rows.toLocaleString('en-US')} closed daily candles from <a target="_blank" rel="noopener" href="${source}">Coinbase Exchange ↗</a>, starting ${o.from}. It compares volatility-scaled 1, 7, 30 and 90-day returns, 30-day volatility and distance from the 60-day closing high.</p>
-      <p>Each match must have a complete ${h}-day outcome. The chart applies past returns to the latest close. At each step the middle line shows the median and the band contains the middle 80% of matched outcomes. Actual prices can fall outside it. Counts describe historical matches, not calibrated odds.</p>
-      <p>Each walk-forward test only uses data available at its starting close. We compare mean absolute return error in percentage points with assuming no change, over up to 24 non-overlapping windows. A dash means there was too little history to score the model.</p>
+      <p>Each match needs a complete ${h}-day outcome. The model adjusts log returns for volatility and pulls their median toward zero to reduce extreme forecasts. Annual ranges also use the last 365 daily returns to reduce the influence of single cycles. The higher / lower counts use the original matches.</p>
+      <p>50% shows the central scenario. Use 80% to include more extreme outcomes. Inside range counts actual closes between the chosen bounds in past tests. Neither setting guarantees future coverage.</p>
+      <p>Each test uses only information available at the starting close. Errors measure average absolute differences in percentage points of return over up to 90 daily, 52 weekly or 24 longer non-overlapping periods. A dash indicates insufficient data. ${v.windows?'The original unadjusted model had '+pct(v.prior,false)+' error on the same '+v.windows+' periods.':''}</p>
       <h3>Closest starting dates and subsequent ${h}-day returns</h3>
       <div class="matches">${o.nearest.map(n=>`<span>${n.date} ${colored(n.change)}</span>`).join('')}</div>
     </details>`
 }
-const motifs=[
- 'M3 19 9 9l4 6 8-12M3 12l5-8m7 16 6-9',
- 'M2 17h20M4 12a8 8 0 0 1 16 0M7 21h10M9 12a3 3 0 0 1 6 0',
- 'M2 7q5-7 10 0t10 0M2 12q5-7 10 0t10 0M2 17q5-7 10 0t10 0',
- 'M19 12a7 7 0 1 1-7-7m3-2a9 9 0 1 1-12 9m6 0a3 3 0 1 0 3-3',
- 'M2 12h4l3-9 5 18 3-9h5M2 17h3m14-10h3',
- 'M3 20 13 4h8L11 20Zm6 0L19 4M3 10l4-6'
-]
 function botTitle(bot,symbol){
-  return `<div class="bot-title"><div class="motif" style="--accent:${bot.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${motifs[bots.indexOf(bot)]}"/></svg></div>
+  return `<div class="bot-title"><img src="assets/bots/${bot.id}.webp" alt="" width="1280" height="458">
   <div><h2>${bot.name}</h2><span>${bot.type}</span></div><div class="coin">${logo(symbol)}${symbol}</div></div>`
 }
 const metrics=r=>`<dl class="stats">${stat('Trades',r.trades.length)}${stat('Win rate',r.trades.length?pct(r.win/r.trades.length,false):'—')}${stat('Max drawdown',pct(-r.drawdown))}</dl>`
@@ -102,12 +97,13 @@ function controls(config,filter,bot){
   return `<form id="tuning">
     <label>Market<select name="symbol">${options([['',bot?'Default · '+bot.symbol:'Bot defaults'],...Object.keys(coins).map(k=>[k,k+' / USD'])],filter)}</select></label>
     <label>Period<select name="days">${options([[365,'1 year'],[730,'2 years'],[1095,'3 years']],config.days)}</select></label>
+    <label>Exit rule<select name="exitMode">${options([['scale','Partial at +5%'],['classic','Full exit']],config.exitMode)}</select></label>
     <label>Capital ($)<input type="number" min="100" max="1000000" required name="capital" step="1" value="${config.capital}"></label>
     <label>Fee (bps)<input type="number" min="0" max="200" required name="fee" step="1" value="${config.fee}"></label>
     <button type="submit" class="secondary">Run backtest</button>
   </form>`
 }
-function botView(bot,symbol,r,icon){
+function botView(bot,symbol,r,icon,alt){
   const a=r.attribution
   const sub=`<div class="panel strategy deep">${botTitle(bot,symbol)}
     ${total(r)}${equityGraph(r)}
@@ -116,6 +112,8 @@ function botView(bot,symbol,r,icon){
     ${a?`<div class="contribution"><div class="spread">Best trade · ${a.exit} ${colored(a.best,usd)}</div>
     <div class="spread">Other ${r.trades.length-1} trades ${colored(a.other,usd)}</div></div>`:''}
     <h3>Signal rules</h3><p>${bot.rules}</p>
+    <p>${exits[r.exitMode]}</p>
+    <p>${alt.exitMode==='classic'?'Full exit':'Partial exit at +5%'} on the same dates · ${colored(alt.profit,usd)} · ${alt.trades.length?pct(alt.win/alt.trades.length,false)+' win rate':'No trades'}</p>
     <p>Exit on a close 8% below entry or worse. The next open can gap through the threshold.</p>
     <div class="buttons"><button class="secondary" data-csv>${icon('download')}Trades CSV</button>
     <a class="secondary" href="#outlook/${symbol}/7">${icon('orbit')}AI Outlook</a></div>
@@ -149,16 +147,16 @@ export async function mount({root,mode,hash,icon,toast,active}){
     const symbol=Object.hasOwn(coins,key)?key:'BTC', h=horizons.includes(+days)?+days:7
     const rows=await load(symbol)
     if(!active())return
-    const o=outlook(rows,h)
+    const o=outlook(rows,h,new URLSearchParams(query).get('band')==='80'?80:50)
     root.innerHTML=reportView(symbol,h,o,icon)
     const graph=root.querySelector('#projection')
     observer=new ResizeObserver(()=>{if(active())projection(graph,rows,o)})
     observer.observe(graph)
-    example='Use market_outlook for '+symbol+' with horizon '+h+'. Compare the median with the baseline and report both errors.'
+    example='Use market_outlook for '+symbol+' with horizon '+h+' and band '+o.band+'. Compare the estimate with the baseline and report both errors.'
   }else{
     const bot=byId(key),args=new URLSearchParams(query)
     const filter=Object.hasOwn(coins,args.get('symbol'))?args.get('symbol'):''
-    const config=settings(Object.fromEntries(Object.keys(defaults).filter(k=>args.has(k)).map(k=>[k,Number(args.get(k))])))
+    const config=settings(Object.fromEntries(Object.keys(defaults).filter(k=>args.has(k)).map(k=>[k,k==='exitMode'?args.get(k):Number(args.get(k))])))
     const market=b=>filter||b.symbol
     const list=bot?[bot]:bots
     const names=[...new Set(list.map(market))]
@@ -170,10 +168,12 @@ export async function mount({root,mode,hash,icon,toast,active}){
     const r=reports[0]
     const main=bot?`<a class="back" href="${link('',config,filter)}">← All bot prompts</a>`:
       head('Bot Prompts','Choose a strategy, connect MCP and paste the prompt into your coding agent.',connect(icon))
-    const note=`<div class="run-note">Coinbase spot · ${r.from} to ${r.to} UTC · 50% allocation · ${config.fee} bps fee + ${slippage} bps slippage per side</div>`
+    const alt=bot&&backtest(inputs.get(market(bot)),bot.id,{...config,exitMode:r.exitMode==='classic'?'scale':'classic'})
+    const note=`<div class="run-note">Coinbase spot · ${r.from} to ${r.to} UTC · 50% allocation · ${config.exitMode==='scale'?'75% off at +5%':'Full exit'} · ${config.fee} bps fee + ${slippage} bps slippage per side</div>`
     root.innerHTML=main+controls(config,filter,bot)+stale(r.to)+note+
-      (bot?botView(bot,market(bot),r,icon):`<div class="cards">${list.map((b,i)=>card(b,market(b),reports[i],icon,filter)).join('')}</div>`)+
+      (bot?botView(bot,market(bot),r,icon,alt):`<div class="cards">${list.map((b,i)=>card(b,market(b),reports[i],icon,filter)).join('')}</div>`)+
       `<details class="panel methodology"><summary>Backtest method and sources</summary>
+      <p>${exits[r.exitMode]} All fills for one position count as one trade. A win requires positive net profit after costs. The partial exit setting was chosen after comparing historical runs, so treat these results as in-sample.</p>
       <p>Each strategy starts with ${money(config.capital,0)} and holds at most one long spot position. Decisions use completed <a href="${source}" target="_blank" rel="noopener">Coinbase daily candles ↗</a>. Fills use the following open. An 8% close-based stop applies to every strategy. Positions still open at the end are sold at the last close for this comparison.</p>
       <p>The line tracks end-of-day equity. Drawdown measures the largest decline from a prior peak. Costs include fees and adverse slippage on each fill. Buy and hold uses the entire starting balance. A basis point is 0.01%. These are historical calculations, not account earnings.</p>
       <p>Further reading on <a href="https://link.springer.com/article/10.1007/s10479-019-03357-1" target="_blank" rel="noopener">technical rules in crypto ↗</a> and <a href="https://www.sciencedirect.com/science/article/abs/pii/S1544612319303770" target="_blank" rel="noopener">range breakouts ↗</a>. Inspect the <a href="https://github.com/nekt0/free-trading-apis/blob/main/lab/strategies.mjs" target="_blank" rel="noopener">exact OpenTape formulas ↗</a>.</p></details>`
@@ -183,7 +183,7 @@ export async function mount({root,mode,hash,icon,toast,active}){
     form.onsubmit=e=>{
       e.preventDefault()
       const params=Object.fromEntries(new FormData(form))
-      const next=link(bot?.id,settings({capital:+params.capital,days:+params.days,fee:+params.fee}),params.symbol)
+      const next=link(bot?.id,settings({capital:+params.capital,days:+params.days,fee:+params.fee,exitMode:params.exitMode}),params.symbol)
       if(location.hash===next)toast('Backtest is up to date')
       else location.hash=next
     }
@@ -207,7 +207,7 @@ export async function mount({root,mode,hash,icon,toast,active}){
       }
       if('file' in d)save(bot.id+'-'+market(bot)+'.md',build(bot),'text/markdown')
       if('csv' in d){
-        const fields=['entry','exit','units','priceIn','priceOut','profit','reason']
+        const fields=['entry','exit','units','priceIn','partialDate','partialPrice','finalPrice','priceOut','profit','reason']
         save(bot.id+'-'+market(bot)+'.csv',[fields.join(','),...r.trades.map(t=>fields.map(f=>t[f]).join(','))].join('\n'),'text/csv')
       }
     }

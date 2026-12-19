@@ -1,6 +1,6 @@
 ---
 name: opentape
-description: Retrieve public market data through the OpenTape MCP tools or local CLI. Use for spot candles, order books, funding, open interest, on-chain fees, TVL, sentiment and EUR/USD reference data.
+description: Query public market data, compare crypto price ranges and historical strategy results, and export trading bot build prompts with OpenTape MCP or its local CLI.
 ---
 
 # OpenTape market data
@@ -18,6 +18,7 @@ For a quick check of BTC perpetual conditions use `funding`, `interest` and `mar
 
 ## Outlooks and strategies
 
-- Call `market_outlook` with `{"symbol":"BTC","horizon":7}`. Choose BTC, ETH, SOL or XRP and 1, 7, 30 or 365 days. Report the cutoff, matched count, percentile range and validation error versus the flat baseline. Mention overlap and limited samples. If `stale` is true, give the last available day.
-- Run `bot_backtest` with `{"id":"meridian","symbol":"BTC","days":1095,"capital":10000,"fee":10}`. Supported IDs are meridian, channel, nightweave, orbit, pulse and vector. Days can be 365, 730 or 1095. Capital is USD and fee is basis points per side. Multiply fractional returns and drawdown by 100 to show percentages. Include costs, best-trade contribution and buy-and-hold return.
+- Call `market_outlook` with `{"symbol":"BTC","horizon":7,"band":50}`. Choose BTC, ETH, SOL or XRP and 1, 7, 30 or 365 days. Band 50 gives P25 to P75. Band 80 gives P10 to P90. Both share the same central estimate. Report the cutoff, match count, range and past coverage as `validation.inside` out of `validation.windows`. Multiply `mae`, `prior` and `flat` by 100 for errors in percentage points. Treat null as unavailable. Mention overlapping matches, limited samples and any stale data.
+- Run `bot_backtest` with `{"id":"pulse","symbol":"XRP","days":1095,"capital":10000,"fee":10,"exitMode":"scale"}`. Supported IDs are meridian, channel, nightweave, orbit, pulse and vector. Days can be 365, 730 or 1095. Capital is USD and fee is basis points per side. Multiply fractional returns and drawdown by 100 to show percentages. Include costs, best-trade contribution and buy-and-hold return.
+- To compare exits, repeat the same run with `"exitMode":"classic"`. Check identical start and end dates. The default `scale` sells 75% once if a daily high exceeds 105% of the entry fill. The full exit keeps all units. Use `win / trades` only for a positive trade count. A partial sale belongs to the same position. Compare net profit and maximum drawdown alongside win rate. The partial rule was selected on this history.
 - Use `bot_prompt` with the same inputs for the matching build instructions. Treat historical performance as a calculation on daily candles. Do not describe it as realized account earnings.

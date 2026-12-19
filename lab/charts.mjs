@@ -38,7 +38,7 @@ export function projection(el,rows,o){
     return `<path d="M${left} ${y(v)}H${right}" stroke="#839fca33" stroke-dasharray="3 5"/><text x="${w-2}" y="${y(v)+4}" text-anchor="end">${label}</text>`
   }).join('')
   const date=(x,t,anchor)=>`<text x="${x}" y="${h-9}" text-anchor="${anchor}">${short(t)}${o.horizon===365?' ’'+stamp(t).slice(2,4):''}</text>`
-  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Daily closing prices with the median and 10th to 90th percentile of observed forward prices">
+  el.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Daily closing prices, central estimate and ${o.band}% model range">
     <defs>
     <linearGradient id="blueArea" x2="0" y2="1"><stop stop-color="#6dafff" stop-opacity=".26"/><stop offset="1" stop-color="#5993ed" stop-opacity="0"/></linearGradient>
     <linearGradient id="fan"><stop stop-color="#6eabff" stop-opacity=".36"/><stop offset="1" stop-color="#a68aff" stop-opacity=".15"/></linearGradient>
@@ -69,7 +69,7 @@ export function projection(el,rows,o){
     cursor.setAttribute('d','M'+x+' 22V'+(h-30))
     tip.hidden=false
     tip.style.left=Math.max(1,Math.min(w-173,x-83))+'px'
-    tip.innerHTML=stamp(last+hover*DAY)+(hover>0?' · Median<br>'+money(p.mid)+'<br>P10 '+money(p.low)+'<br>P90 '+money(p.high):' · Close<br>'+money(history[hover+offset][4]))
+    tip.innerHTML=stamp(last+hover*DAY)+(hover>0?' · Model<br>'+money(p.mid)+'<br>P'+o.lower+' '+money(p.low)+'<br>P'+o.upper+' '+money(p.high):' · Close<br>'+money(history[hover+offset][4]))
   }
   el.onpointermove=e=>{
     const x=e.clientX-el.getBoundingClientRect().left
