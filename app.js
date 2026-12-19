@@ -2,6 +2,9 @@
 const $ = id=>document.getElementById(id)
 const {endpoints} = window.TAPE
 const icons = {
+ grid:'<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>',
+ orbit:'<path d="M10 3c0 6-3 9-8 9 5 0 8 3 8 9 0-6 3-9 8-9-5 0-8-3-8-9Zm9-2v6m-3-3h6m-3 12v5m-2.5-2.5h5"/>',
+ bot:'<path d="M12 3v4M2 12v4m20-4v4M9 13v2m6-2v2"/><rect x="4.5" y="7" width="15" height="13" rx="4"/>',
  x:'<path fill="currentColor" stroke="none" d="M18.9 2H22l-7.2 8.25L23.3 22h-6.64l-5.2-6.8L5.5 22H2.3l7.67-8.8L1.7 2h6.8l4.69 6.2zm-1.17 18h1.85L7.49 3.89H5.52Z"/>',
  play:'<circle cx="12" cy="12" r="9.25"/><path d="M10 8.5v7l5.5-3.5Z" fill="currentColor" stroke="none"/>',
  save:'<path d="M6 4a1 1 0 011-1h10a1 1 0 011 1v17l-6-4-6 4Z"/>',
@@ -169,8 +172,36 @@ function render(scroll=false){
   if(rect.bottom>innerHeight||rect.top<0)row.scrollIntoView({block:'center'})
  }
 }
-function route(){
+let routeVersion=0
+function section(mode){
+ document.querySelectorAll('[data-section]').forEach(a=>{
+  if(a.dataset.section===mode)a.setAttribute('aria-current','page')
+  else a.removeAttribute('aria-current')
+ })
+ $('directory').hidden=mode!=='apis'
+ $('lab').hidden=mode==='apis'
+ document.body.classList.toggle('research',mode!=='apis')
+ document.title='OpenTape — '+({apis:'Free Trading APIs',outlook:'AI Outlook',bots:'Bot Prompts'})[mode]
+}
+async function route(){
  const hash=location.hash.slice(1)
+ const version=++routeVersion
+ const mode=hash.split(/[/?]/)[0]
+ if(mode==='outlook'||mode==='bots'){
+  request?.abort()
+  section(mode)
+  window.scrollTo(0,0)
+  $('lab').innerHTML='<p role="status">Loading market data…</p>'
+  try{
+   const {mount}=await import('./lab/ui.mjs')
+   if(version===routeVersion)await mount({root:$('lab'),mode,hash,icon,toast,active:()=>version===routeVersion})
+  }catch(error){
+   if(version===routeVersion)$('lab').innerHTML='<p role="alert">Could not load market data. '+esc(error.message)+'</p><button class="secondary" id="retryLab">Try again</button>'
+  }
+  return
+ }
+ section('apis')
+ if(hash==='apis')window.scrollTo(0,0)
  const item=endpoints.find(e=>e.id===hash)
  const p=sources.find(n=>providerLink(n)===hash)
  clearFilters()
@@ -210,6 +241,7 @@ function clearFilters(){cat='All';onlySaved=false;$('query').value=''}
 function reset(){clearFilters();view='All';setHash('');render()}
 $('query').oninput=()=>{setHash('');render()}
 $('saved').onclick=()=>{
+ if($('directory').hidden){routeVersion++;section('apis')}
  const enable=!onlySaved
  clearFilters()
  onlySaved=enable
@@ -219,10 +251,12 @@ $('saved').onclick=()=>{
 }
 $('path').oninput=()=>{$('config').textContent=JSON.stringify({mcpServers:{opentape:{command:'node',args:[$('path').value.trim()||$('path').placeholder,'mcp']}}},null,2)}
 $('agent').onclick=()=>{$('path').oninput();$('prompt').textContent=prompt(selected);$('connect').showModal()}
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!document.querySelector('dialog[open]')&&e.target!==$('query')){e.preventDefault();$('query').focus()}})
+$('openBots').onclick=()=>$('connect').close()
+document.addEventListener('keydown',e=>{if(e.key==='/'&&!$('directory').hidden&&!document.querySelector('dialog[open]')&&e.target!==$('query')){e.preventDefault();$('query').focus()}})
 document.addEventListener('click',async event=>{
  const el=event.target.closest('button')
  if(!el)return
+ if(el.id==='retryLab')route()
  const d=el.dataset
  if('close' in d)el.closest('dialog').close()
  if('collapse' in d){collapsed=true;setHash('');render()}
@@ -252,7 +286,7 @@ document.addEventListener('click',async event=>{
  if(d.lang){lang=d.lang;showCode()}
  if(d.copy){
   const base=location.protocol==='file:'?'https://opentape-nekt0.vercel.app/':location.href.split('#')[0]
-  const value=d.copy==='provider'?base+'#'+providerLink(provider):d.copy==='share'?base+'#'+selected.id:d.copy==='json'?responseText:$(d.copy).textContent
+  const value=el.id==='copyai'?prompt(selected):d.copy==='provider'?base+'#'+providerLink(provider):d.copy==='share'?base+'#'+selected.id:d.copy==='json'?responseText:$(d.copy).textContent
   try{
    await navigator.clipboard.writeText(value)
    const old=el.innerHTML
@@ -260,6 +294,6 @@ document.addEventListener('click',async event=>{
   }catch{toast('Clipboard unavailable. Select the text to copy.')}
  }
 })
-mobile.addEventListener('change',()=>{collapsed=false;render()})
+mobile.addEventListener('change',()=>{if(!$('directory').hidden){collapsed=false;render()}})
 window.addEventListener('hashchange',route)
 route()

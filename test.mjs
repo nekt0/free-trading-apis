@@ -4,6 +4,10 @@ import {readFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import vm from 'node:vm'
+import {coins,verify,stamp,DAY,extend} from './lab/history.mjs'
+import {outlook,horizons} from './lab/model.mjs'
+import {bots,features,backtest} from './lab/strategies.mjs'
+import {promptFor} from './lab/prompts.mjs'
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8')
 const catalog=JSON.parse(read('catalog.json'))
 test('catalog and web bundle agree',()=>{
@@ -32,13 +36,13 @@ test('MCP handshake, search and unknown input handling',()=>{
   const results=child.stdout.trim().split('\n').map(JSON.parse)
   assert.equal(results.length,4)
   assert.equal(results[0].result.serverInfo.name,'opentape')
-  assert.equal(results[1].result.tools.length,2)
+  assert.deepEqual(results[1].result.tools.map(t=>t.name).sort(),['bot_backtest','bot_prompt','market_get','market_list','market_outlook'])
   assert.equal(JSON.parse(results[2].result.content[0].text).length,6)
   assert.equal(results[3].result.isError,true)
 })
 test('every endpoint has a working README target',()=>{
   const doc=read('README.md')
-  const ids=[...doc.matchAll(/https:\/\/opentape-nekt0\.vercel\.app\/#(?!provider\/)([a-z0-9-]+)/g)].map(m=>m[1])
+  const ids=[...doc.matchAll(/https:\/\/opentape-nekt0\.vercel\.app\/#(?!(?:provider|bots|outlook)\b)([a-z0-9-]+)/g)].map(m=>m[1])
   assert.deepEqual(new Set(ids),new Set(catalog.map(e=>e.id)))
   const providerIds = [...doc.matchAll(/opentape-nekt0\.vercel\.app\/#provider\/([a-z0-9-]+)/g)].map(m=>m[1])
   assert.deepEqual(new Set(providerIds),new Set(catalog.map(e=>e.provider.toLowerCase().replaceAll('.','-'))))
@@ -59,4 +63,81 @@ test('bundled market charts use consistent hourly OHLC series',()=>{
       assert.ok(h>=Math.max(o,c)&&l<=Math.min(o,c)&&l>0)
     })
   }
+})
+const bars=symbol=>JSON.parse(read('lab/prices/'+symbol+'.json'))
+test('all 16 outlooks use completed outcomes and ordered percentiles',()=>{
+  for(const s of Object.keys(coins)){
+    const rows=bars(s)
+    for(const horizon of horizons){
+      const o=outlook(rows,horizon)
+      assert.equal(o.path.length,horizon+1)
+      assert.equal(o.path[0].mid,rows.at(-1)[4])
+      assert.equal(o.target,stamp(rows.at(-1)[0]+DAY*horizon))
+      assert.ok(o.count>=10&&o.up<=o.count)
+      assert.ok(o.path.every(p=>p.low>0&&p.low<=p.mid&&p.mid<=p.high&&Number.isFinite(p.high)))
+      for(const n of o.nearest)assert.ok(Date.parse(n.date)+DAY*1000*horizon<=Date.parse(o.asOf))
+      assert.equal(o.validation.mae==null,!o.validation.windows)
+    }
+  }
+})
+test('capital, trade P&L and final equity reconcile across all 72 runs',()=>{
+  for(const s of Object.keys(coins)){
+    const rows=bars(s)
+    for(const b of bots)for(const days of [365,730,1095]){
+      const result=backtest(rows,b.id,{days})
+      const {curve,capital,profit,drawdown,trades}=result
+      assert.equal(curve.length,days+1)
+      assert.equal(curve[0],capital)
+      assert.equal(curve.at(-1)-capital,profit)
+      assert.ok(Math.abs(trades.reduce((a,t)=>a+t.profit,0)-profit)<.000001)
+      if(trades.length){
+        const {best,other}=result.attribution
+        assert.equal(best,Math.max(...trades.map(t=>t.profit)))
+        assert.ok(Math.abs(best+other-profit)<1e-7)
+      }else assert.equal(result.attribution,null)
+      assert.ok(drawdown>=0&&drawdown<=1)
+      assert.ok(trades.every((t,i)=>t.entry<=t.exit&&(!i||trades[i-1].exit<t.entry)))
+    }
+  }
+})
+test('a close breakout fills at the following open and a stop can gap through',()=>{
+  const rows=Array.from({length:465},(_,i)=>[i*DAY,100,100,100,100,10])
+  assert.equal(backtest(rows,'meridian',{days:365}).trades.length,0)
+  rows[100]=[100*DAY,100,115,100,112,10]
+  rows[101]=[101*DAY,120,120,100,105,10]
+  rows[102]=[102*DAY,90,100,90,100,10]
+  const r=backtest(rows,'channel',{days:365})
+  assert.equal(r.trades.length,1)
+  assert.equal(r.trades[0].entry,stamp(101*DAY))
+  assert.equal(r.trades[0].exit,stamp(102*DAY))
+  assert.equal(r.trades[0].reason,'close stop')
+  const expected=5000*(90*.9995*.999/(120*1.0005*1.001)-1)
+  assert.ok(Math.abs(r.profit-expected)<1e-7)
+  assert.ok(backtest(rows,'channel',{days:365,fee:60}).profit<r.profit)
+  assert.equal(features(rows,100).top(55),100)
+  assert.throws(()=>verify(rows.slice(0,2).concat(rows.slice(3))),/Gap/)
+})
+test('refresh deduplicates Coinbase rows and excludes incomplete days',async t=>{
+  const rows=bars('BTC').slice(-5)
+  const raw=rows.map(([time,o,h,l,c,v])=>[time,l,h,o,c,v]).reverse()
+  t.mock.method(globalThis,'fetch',async()=>({ok:true,json:async()=>[...raw,raw[1]]}))
+  const actual=await extend('BTC',rows.slice(0,1),rows[1][0],rows[4][0])
+  assert.deepEqual(actual,rows.slice(0,-1))
+})
+test('each build prompt contains its parameters, rules and MCP call',()=>{
+  for(const b of bots)for(const s of Object.keys(coins)){
+    const p=promptFor(b.id,s,{days:730,fee:35,capital:4555})
+    for(const snippet of [b.rules,b.inspect,'bot_backtest',s+'-USD','4555','730','35 bps'])assert.ok(p.includes(snippet))
+    assert.ok(p.length>5000)
+  }
+  assert.throws(()=>promptFor('pulse','INVALID'))
+  assert.throws(()=>backtest(bars('BTC'),'pulse',{fee:-1}))
+})
+test('MCP returns a tailored prompt and rejects invalid symbols and extra fields',()=>{
+  const calls=[['bot_prompt',{id:'pulse',symbol:'SOL'}],['market_outlook',{symbol:'../BTC',horizon:7}],['bot_backtest',{id:'pulse',extra:true}]]
+  const input=calls.map(([name,args],id)=>JSON.stringify({jsonrpc:'2.0',id,method:'tools/call',params:{name,arguments:args}})).join('\n')+'\n'
+  const child=spawnSync(process.execPath,[fileURLToPath(new URL('./tape.mjs',import.meta.url)),'mcp'],{input,encoding:'utf8',timeout:5000})
+  const [a,b,c]=child.stdout.trim().split('\n').map(JSON.parse)
+  assert.equal(a.result.content[0].text,promptFor('pulse','SOL'))
+  assert.ok(b.result.isError&&c.result.isError)
 })

@@ -4,6 +4,8 @@
 
 <p align="center">
   <a href="https://opentape-nekt0.vercel.app/"><b>🌐 Playground</b></a> &nbsp;·&nbsp;
+  <a href="https://opentape-nekt0.vercel.app/#outlook"><b>AI Outlook</b></a> &nbsp;·&nbsp;
+  <a href="https://opentape-nekt0.vercel.app/#bots"><b>Bot Prompts</b></a> &nbsp;·&nbsp;
   <a href="#quick-start"><b>⚡ Quick start</b></a> &nbsp;·&nbsp;
   <a href="#walkthrough"><b>🎬 Video</b></a> &nbsp;·&nbsp;
   <a href="#markets"><b>📈 Markets</b></a> &nbsp;·&nbsp;
@@ -46,6 +48,37 @@ node tape.mjs list futures
 node tape.mjs get funding
 node tape.mjs get depth
 ```
+
+## Market outlook
+
+[AI Outlook](https://opentape-nekt0.vercel.app/#outlook/BTC/7) compares BTC, ETH, SOL and XRP with earlier periods in the same USD market. Choose 1, 7, 30 or 365 days. The model runs in your browser or in Node.js. No hosted model or API key is required.
+
+The [nearest-neighbor model](lab/model.mjs) compares four volatility-adjusted returns, recent volatility and distance from the 60-day closing high. Every match needs a complete forward outcome. The line shows median prices and the band spans the 10th to 90th percentiles across matches. Overlapping samples can reflect the same market move, especially on the annual horizon. Check the walk-forward error against an unchanged-price baseline before using a result.
+
+## Bot prompts
+
+[Open the strategy library](https://opentape-nekt0.vercel.app/#bots). Choose the market, capital, fee and test window. Open a strategy to see how much of the result came from its best trade. Download the trades or copy the full build prompt into your coding agent with [OpenTape MCP](#mcp) connected.
+
+| Strategy | Default pair | Entry logic |
+| --- | --- | --- |
+| [Meridian](https://opentape-nekt0.vercel.app/#bots/meridian) | BTC/USD | Six-day momentum adjusted for volatility |
+| [Horizon](https://opentape-nekt0.vercel.app/#bots/channel) | ETH/USD | Close above the previous 55 daily highs |
+| [Nightweave](https://opentape-nekt0.vercel.app/#bots/nightweave) | SOL/USD | Two standard deviations below the mean in an uptrend |
+| [Orbit](https://opentape-nekt0.vercel.app/#bots/orbit) | BTC/USD | Fast moving average above the slow average |
+| [Pulse](https://opentape-nekt0.vercel.app/#bots/pulse) | XRP/USD | Twenty-day breakout confirmed by volume |
+| [Vector](https://opentape-nekt0.vercel.app/#bots/vector) | ETH/USD | Price reclaims its ten-day average during an uptrend |
+
+The [backtest](lab/strategies.mjs) uses 50% of cash per entry, one long spot position, next-open fills and a stop evaluated at the close. Fees default to 10 basis points with an additional 5 basis points of adverse slippage per side. Remaining inventory is sold at the final close. Drawdown uses end-of-day equity. Results are historical and can change with the date and cost assumptions. Neither the site nor the MCP server submits orders.
+
+```sh
+node tape.mjs outlook SOL 30
+node tape.mjs backtest meridian BTC 1095 10000 10
+node tape.mjs prompt meridian BTC 1095 10000 10 > meridian.md
+```
+
+The last three arguments specify days, starting USD and fee in basis points per side. The browser and CLI load [daily bars](lab/prices) and request missing closed days from [Coinbase Exchange](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles). If that fails, check the displayed cutoff or the CLI's `stale` flag. To rebuild the files, run `node research/collect.mjs`. For local web development serve this directory over HTTP, for example with `python -m http.server 8080 --bind 127.0.0.1` in a checkout without secrets.
+
+Research background includes [Hudson and Urquhart on technical rules](https://link.springer.com/article/10.1007/s10479-019-03357-1) and [Gerritsen et al. on Bitcoin breakouts](https://www.sciencedirect.com/science/article/abs/pii/S1544612319303770). The parameters and calculations here belong to OpenTape.
 
 ## Walkthrough
 
@@ -169,12 +202,15 @@ Use the local [stdio server](https://modelcontextprotocol.io/specification/2025-
 | --- | --- | --- |
 | `market_list` | `{"query":"Kraken"}` | Matching endpoint IDs, names and categories |
 | `market_get` | `{"id":"depth"}` | Provider response, source URL, UTC retrieval time and parsing guide |
+| `market_outlook` | `{"symbol":"ETH","horizon":30}` | Matched outcomes, projected range and walk-forward errors |
+| `bot_backtest` | `{"id":"channel","symbol":"ETH","days":730,"capital":10000,"fee":10}` | Net result, drawdown, benchmark, costs and best-trade attribution |
+| `bot_prompt` | `{"id":"nightweave","symbol":"SOL"}` | Strategy-specific build instructions with the chosen settings |
 
 Try this after connecting.
 
 > Fetch BTC perpetual funding, open interest and mark price on OKX. Include the contract, units, funding time, retrieval time in UTC and all source URLs.
 
-The server only accepts named catalog requests. Arrays over 32 items keep the first and last 16, with truncation recorded in `omitted`. Use the CLI for complete arrays. [Download SKILL.md](SKILL.md) for reusable instructions.
+The server accepts named catalog entries, supported symbols and preset strategies. For `market_get`, arrays over 32 items keep the first and last 16, with truncation recorded in `omitted`. Use the CLI for complete arrays. [Download SKILL.md](SKILL.md) for reusable instructions.
 
 ## Checks
 

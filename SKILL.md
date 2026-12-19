@@ -15,3 +15,9 @@ Use the connected OpenTape server or an existing checkout of the free-trading-ap
 6. When access is restricted or times out, report the failure and offer another matching source. Respect rate limits. Never place orders or make account changes.
 
 For a quick check of BTC perpetual conditions use `funding`, `interest` and `mark` from OKX. Include the contract identifier and funding time. For a spot book use `depth` and label it as Kraken BTC/USD. For sentiment credit Alternative.me directly beside the index value.
+
+## Outlooks and strategies
+
+- Call `market_outlook` with `{"symbol":"BTC","horizon":7}`. Choose BTC, ETH, SOL or XRP and 1, 7, 30 or 365 days. Report the cutoff, matched count, percentile range and validation error versus the flat baseline. Mention overlap and limited samples. If `stale` is true, give the last available day.
+- Run `bot_backtest` with `{"id":"meridian","symbol":"BTC","days":1095,"capital":10000,"fee":10}`. Supported IDs are meridian, channel, nightweave, orbit, pulse and vector. Days can be 365, 730 or 1095. Capital is USD and fee is basis points per side. Multiply fractional returns and drawdown by 100 to show percentages. Include costs, best-trade contribution and buy-and-hold return.
+- Use `bot_prompt` with the same inputs for the matching build instructions. Treat historical performance as a calculation on daily candles. Do not describe it as realized account earnings.

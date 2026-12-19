@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenTape — Free Trading APIs</title>
-<meta name="description" content="Run 42 public market data requests from 12 providers. Copy Python, JavaScript or cURL, or connect via MCP.">
+<meta name="description" content="Explore 42 public trading APIs, compare BTC, ETH, SOL and XRP market scenarios and build six trading bots using OpenTape MCP.">
 <meta name="theme-color" content="#05070c">
 <link rel="canonical" href="https://opentape-nekt0.vercel.app/">
 <meta property="og:type" content="website">
@@ -19,18 +19,26 @@
 <link rel="preload" as="image" href="assets/earth.webp">
 <link rel="icon" href="mark.svg"><link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="lab/lab.css">
 <script src="data.js" defer></script><script src="markets.js" defer></script><script src="app.js" defer></script>
 </head>
 <body>
 <div class="earth" aria-hidden="true"></div>
 <header><nav class="wrap">
 <a class="brand" href="./"><img src="mark.svg" alt="" width="30" height="30">OpenTape</a>
+<div class="sections">
+<a href="#apis" data-section="apis"><i data-i="grid"></i>APIs</a>
+<a href="#outlook" data-section="outlook"><i data-i="orbit"></i>AI Outlook</a>
+<a href="#bots" data-section="bots"><i data-i="bot"></i>Bot Prompts</a>
+</div>
 <div class="navright">
 <a href="https://x.com/Nekt_0" class="identity" aria-label="Follow @Nekt_0 on X" target="_blank" rel="noopener"><i data-i="x"></i><span>@Nekt_0</span></a>
 <button id="saved" aria-pressed="false"><i data-i="save"></i> Saved <span id="savedcount">0</span></button>
 <a class="secondary" href="https://github.com/nekt0/free-trading-apis" target="_blank" rel="noopener"><i data-i="git"></i> GitHub <i data-i="up"></i></a>
 </div></nav></header>
 <main class="wrap">
+<div id="lab" hidden></div>
+<div id="directory">
 <section id="hero">
 <div class="intro">
 <h1>Free Trading APIs</h1>
@@ -58,16 +66,18 @@
 </div>
 <aside id="details" aria-label="Request playground"></aside>
 </section>
+</div>
 <footer><span>OpenTape by <a href="https://x.com/Nekt_0" target="_blank" rel="noopener">@Nekt_0</a></span><a href="https://github.com/nekt0/free-trading-apis#readme" target="_blank" rel="noopener">Documentation ↗</a></footer>
 </main>
 <dialog id="connect"><div class="dialogtop"><span class="eyebrow">OPENTAPE / MCP</span><button aria-label="Close" data-close><i data-i="close"></i></button></div>
-<h2>Connect via MCP</h2><p>Access all 42 endpoints with a local MCP server. Requires Git and Node.js 20+.</p>
+<h2>Connect via MCP</h2><p>Query 42 endpoints, run outlooks and test strategies locally. Requires Git and Node.js 20+.</p>
 <h3>1. Clone the repository</h3><div class="cmd"><code id="clone">git clone https://github.com/nekt0/free-trading-apis.git</code><button data-copy="clone" aria-label="Copy clone command"><i data-i="copy"></i></button></div>
 <h3>2. Add the server to your MCP client</h3><p>Set the absolute path to your copy of <code>tape.mjs</code> before copying.</p>
 <input type="text" id="path" placeholder="/absolute/path/free-trading-apis/tape.mjs" aria-label="Absolute path to tape.mjs">
 <div class="cmd"><code id="config"></code><button data-copy="config" aria-label="Copy MCP configuration"><i data-i="copy"></i></button></div>
 <h3>3. Try a prompt</h3><div class="cmd"><code id="prompt"></code><button data-copy="prompt" aria-label="Copy prompt"><i data-i="copy"></i></button></div>
 <a class="secondary" href="SKILL.md" download><i data-i="download"></i> Download SKILL.md</a>
+<a class="secondary" href="#bots" id="openBots"><i data-i="bot"></i>Bot prompts</a>
 </dialog>
 <dialog id="movie" aria-label="OpenTape tour">
 <button data-close aria-label="Close video"><i data-i="close"></i></button>
@@ -77,6 +87,7 @@
 <div class="charttools"><div id="quotevalue"></div><div id="ranges"><button data-period="24">24H</button><button data-period="72">3D</button><button data-period="168">7D</button></div></div>
 <svg id="chart" role="img" viewBox="0 0 640 250"></svg>
 <div id="chartinfo"></div>
+<a id="openOutlook" class="secondary" href="#outlook"><i data-i="orbit"></i>AI Outlook</a>
 <div class="cmd"><code id="chartcode"></code><button data-copy="chartcode" aria-label="Copy chart request"><i data-i="copy"></i></button></div>
 </dialog>
 <div id="toast" role="status"></div>

@@ -4,6 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
+import {coins,history,DAY,midnight} from './lab/history.mjs'
+import {horizons,outlook} from './lab/model.mjs'
+import {bots,byId,backtest,settings} from './lab/strategies.mjs'
+import {promptFor} from './lab/prompts.mjs'
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url), 'utf8'))
 const index = new Map(catalog.map(e => [e.id, e]))
 const find = query => catalog.filter(e =>
@@ -48,7 +52,37 @@ function concise(result) {
   const data=shorten(result.data,'data')
   return {...result,data,omitted}
 }
+const market={type:'string',enum:Object.keys(coins)}
+const strategyInput={type:'object',properties:{
+  id:{type:'string',enum:bots.map(b=>b.id)},symbol:market,
+  days:{type:'integer',enum:[365,730,1095]},capital:{type:'integer',minimum:100,maximum:1000000},
+  fee:{type:'integer',minimum:0,maximum:200,description:'Basis points per side'}
+},required:['id'],additionalProperties:false}
+async function research(name,args){
+  const {id,horizon}=args
+  const bot=byId(id), symbol=args.symbol??bot?.symbol
+  if(!Object.hasOwn(coins,symbol)||typeof symbol!=='string')throw Error('Unknown market')
+  if(name==='market_outlook'){
+    if(!horizons.includes(horizon))throw Error('Invalid horizon')
+  }else{
+    if(!bot)throw Error('Unknown strategy')
+    settings(args)
+    if(name==='bot_prompt')return promptFor(id,symbol,args)
+  }
+  const rows=await history(symbol)
+  const source={symbol,quote:'USD',provider:'Coinbase Exchange',stale:rows.at(-1)[0]+DAY<midnight()}
+  if(name==='market_outlook'){
+    const {path,...stats}=outlook(rows,horizon)
+    return {...source,...stats,model:'kNN, overlapping historical analogues, p10 / median / p90',range:path.at(-1)}
+  }
+  const {curve,trades,...report}=backtest(rows,id,args)
+  return {...source,...report,trades:trades.length,method:'Historical spot backtest. 50% allocation, next open fills, costs in bps per side.',rules:bot.rules}
+}
 const tools = [
+  {name:'market_outlook',description:'Nearest-neighbor historical scenarios for a USD pair. Check sample size, overlapping windows and walk-forward error. Rates are fractions.',
+    inputSchema:{type:'object',properties:{symbol:market,horizon:{type:'integer',enum:horizons}},required:['symbol','horizon'],additionalProperties:false}},
+  {name:'bot_backtest',description:'Calculate a historical long-only strategy report on daily closes. Returns and drawdown are fractions. No orders.',inputSchema:strategyInput},
+  {name:'bot_prompt',description:'Build instructions for a specific OpenTape strategy, market and backtest settings.',inputSchema:strategyInput},
   {name:'market_list',description:'Search the OpenTape catalog by keyword, category or provider.',
     inputSchema:{type:'object',properties:{query:{type:'string'}},additionalProperties:false}},
   {name:'market_get',description:'Fetch one public market endpoint. Arrays over 32 entries keep the first and last 16. Check omitted before drawing conclusions.',
@@ -70,10 +104,17 @@ async function rpc(message) {
   const args=params?.arguments??{},name=params?.name
   if(!tools.some(t=>t.name===name))return error(-32602,'Unknown tool')
   try {
-    if(Object.keys(args).some(k=>k!==(name==='market_list'?'query':'id')))throw Error('Unexpected argument')
+    const {properties,required=[]}=tools.find(t=>t.name===name).inputSchema
+    if(typeof args!=='object'||Array.isArray(args)||required.some(k=>!Object.hasOwn(args,k)))throw Error('Missing arguments')
+    for(const [key,value] of Object.entries(args)){
+      if(!Object.hasOwn(properties,key))throw Error('Unexpected argument')
+      const spec=properties[key]
+      if((spec.type==='integer'?!Number.isInteger(value):typeof value!==spec.type)||spec.enum&&!spec.enum.includes(value))throw Error('Invalid '+key)
+    }
     const value=name==='market_get'?concise(await get(args.id)):
-      find(args.query).map(({id,name,category,provider})=>({id,name,category,provider}))
-    return reply({content:[{type:'text',text:JSON.stringify(value)}]})
+      name==='market_list'?find(args.query).map(({id,name,category,provider})=>({id,name,category,provider})):
+      await research(name,args)
+    return reply({content:[{type:'text',text:typeof value==='string'?value:JSON.stringify(value)}]})
   } catch(e) {
     return reply({isError:true,content:[{type:'text',text:e.message}]})
   }
@@ -120,6 +161,11 @@ try{
   else if(command==='list')for(const e of find(args.join(' ')))console.log(e.id.padEnd(21),e.provider.padEnd(16),e.name)
   else if(command==='check')await check()
   else if(command==='get')console.log(JSON.stringify(await get(args[0]),null,2))
-  else console.log('node tape.mjs list [query] | get <id> | check | mcp')
+  else if(command==='outlook')console.log(JSON.stringify(await research('market_outlook',{symbol:args[0],horizon:Number(args[1])}),null,2))
+  else if(command==='backtest'||command==='prompt'){
+    const [id,symbol,...nums]=args,[days,capital,fee]=nums.map(Number)
+    const value=await research('bot_'+command,{id,symbol,days,capital,fee})
+    console.log(typeof value==='string'?value:JSON.stringify(value,null,2))
+  }else console.log('node tape.mjs list [query] | get <id> | check | mcp | outlook BTC 7 | backtest|prompt <'+bots.map(b=>b.id).join('|')+'> [symbol days capital feeBps]')
 }catch(err){console.error(err.message);process.exitCode=1}
 }

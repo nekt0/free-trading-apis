@@ -11,6 +11,8 @@
   XRP:'<circle cx="12" cy="12" r="12" fill="#e1e9f6"/><path stroke="#131723" stroke-width="2.3" fill="none" d="M5 6l4 4q3 2.7 6 0l4-4M5 18l4-4q3-2.7 6 0l4 4"/>'
  }
  const logo = key=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+marks[key]+'</svg>'
+ window.TAPE.logo=logo
+ id('openOutlook').onclick=()=>id('quotes').close()
  const endpoint = key=>'https://api.exchange.coinbase.com/products/'+key+'-USD/candles?granularity=3600'
  const money = n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:n<1?4:2,maximumFractionDigits:n<1?4:2})
  const time = at=>at.slice(0,16).replace('T',' ')+' UTC'
@@ -46,6 +48,7 @@
   id('chart').innerHTML=svg
   id('chart').setAttribute('aria-label',active+' USD hourly candles, '+hours+' hours')
   id('instrument').innerHTML=logo(active)+active+' / USD'
+  id('openOutlook').href='#outlook/'+active+'/7'
   id('quotevalue').innerHTML=money(rows.at(-1)[4])+' '+change(rows)
   id('chartinfo').textContent='Coinbase Exchange · 1h · '+(q.live?'Fetched ':'Snapshot ')+time(q.at)
   id('chartcode').textContent="curl -fsSL '"+endpoint(active)+"'"
