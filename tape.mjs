@@ -6,7 +6,9 @@ import { readFileSync } from 'node:fs'
 import { createInterface } from 'node:readline'
 import {prediction} from './lab/releases.mjs'
 import {coins,history,DAY,midnight,venue,periods,availableDays} from './lab/history.mjs'
-import {horizons} from './lab/model.mjs'
+import {horizons,outlook} from './lab/model.mjs'
+import {tokens} from './solana/tokens.mjs'
+import {mergeDays,isCurrent,getJSON,candlesURL} from './solana/markets.mjs'
 import {bots,byId,backtest,settings,exits,ranges,exitRule} from './lab/strategies.mjs'
 import {promptFor} from './lab/prompts.mjs'
 const catalog = JSON.parse(readFileSync(new URL('./catalog.json', import.meta.url), 'utf8'))
@@ -63,6 +65,15 @@ const strategyInput={type:'object',properties:{
 async function research(name,args){
   const {id,horizon}=args
   const bot=byId(id), symbol=args.symbol??bot?.symbol
+  if(name==='market_outlook'&&tokens.some(t=>t.symbol===symbol)){
+    if(![1,7,30].includes(horizon))throw Error('Solana memecoins support 1, 7 or 30 days')
+    let rows=mergeDays(JSON.parse(readFileSync(new URL('./solana/prices/'+symbol+'.json',import.meta.url),'utf8')),[])
+    if(!isCurrent(rows)){
+      try{rows=mergeDays(rows,await getJSON(candlesURL(symbol)))}catch{/* Report dated history below. */}
+    }
+    const {path,...stats}=outlook(rows,horizon,args.band??50,{symbol})
+    return {symbol,provider:'Coinbase Exchange',quote:'USD',stale:!isCurrent(rows),...stats,range:path.at(-1),model:'Volatility-adjusted historical neighbors'}
+  }
   if(!Object.hasOwn(coins,symbol)||typeof symbol!=='string')throw Error('Unknown market')
   if(name==='market_outlook'){
     if(!horizons.includes(horizon))throw Error('Invalid horizon')
@@ -86,8 +97,8 @@ async function research(name,args){
   return {...source,...report,trades:trades.length,method:`Historical spot backtest. ${report.allocation}% allocation, ${report.stop}% close stop, next open signal fills, costs in bps per side.`,rules:bot.rules+' '+exitRule(report)}
 }
 const tools = [
-  {name:'market_outlook',description:'Nearest-neighbor historical scenarios for a spot pair. Check sample size, overlapping windows and walk-forward error. Rates are fractions.',
-    inputSchema:{type:'object',properties:{symbol:market,horizon:{type:'integer',enum:horizons},band:{type:'integer',enum:[50,80]}},required:['symbol','horizon'],additionalProperties:false}},
+  {name:'market_outlook',description:'Nearest-neighbor historical scenarios for a spot pair. Solana memecoins support 1, 7 and 30 days. Check sample size, overlapping windows and walk-forward error. Rates are fractions.',
+    inputSchema:{type:'object',properties:{symbol:{type:'string',enum:[...Object.keys(coins),...tokens.map(t=>t.symbol)]},horizon:{type:'integer',enum:horizons},band:{type:'integer',enum:[50,80]}},required:['symbol','horizon'],additionalProperties:false}},
   {name:'bot_backtest',description:'Calculate a historical long-only strategy report on daily closes. Returns and drawdown are fractions. No orders.',inputSchema:strategyInput},
   {name:'bot_prompt',description:'Build instructions for a specific OpenTape strategy, market and backtest settings.',inputSchema:strategyInput},
   {name:'market_list',description:'Search the OpenTape catalog by keyword, category or provider.',

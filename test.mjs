@@ -15,8 +15,8 @@ test('catalog and web bundle agree',()=>{
   const context={window:{}}
   vm.runInNewContext(read('data.js'),context)
   assert.equal(JSON.stringify(context.window.TAPE.endpoints),JSON.stringify(catalog))
-  assert.equal(new Set(catalog.map(e=>e.id)).size,42)
-  assert.equal(new Set(catalog.map(e=>e.provider)).size,12)
+  assert.equal(new Set(catalog.map(e=>e.id)).size,48)
+  assert.equal(new Set(catalog.map(e=>e.provider)).size,13)
   for(const e of catalog){
     const u=new URL(e.url)
     assert.equal(u.protocol,'https:')
@@ -43,7 +43,7 @@ test('MCP handshake, search and unknown input handling',()=>{
 })
 test('every endpoint has a working README target',()=>{
   const doc=read('README.md')
-  const ids=[...doc.matchAll(/https:\/\/opentape-nekt0\.vercel\.app\/#(?!(?:provider|bots|outlook)\b)([a-z0-9-]+)/g)].map(m=>m[1])
+  const ids=[...doc.matchAll(/https:\/\/opentape-nekt0\.vercel\.app\/#(?!(?:provider|bots|outlook|solana(?=\/|[)"\s]))\b)([a-z0-9-]+)/g)].map(m=>m[1]==="solana-tvl"?"solana":m[1])
   assert.deepEqual(new Set(ids),new Set(catalog.map(e=>e.id)))
   const providerIds = [...doc.matchAll(/opentape-nekt0\.vercel\.app\/#provider\/([a-z0-9-]+)/g)].map(m=>m[1])
   assert.deepEqual(new Set(providerIds),new Set(catalog.map(e=>e.provider.toLowerCase().replaceAll('.','-'))))

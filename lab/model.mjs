@@ -98,7 +98,8 @@ export function outlook(rows,h=7,band=50,{symbol,validate=true}={}){
   const reference=symbol==='BTC'&&h===365?states(rows):null
   const offset=symbol==='BTC'?Math.max(0,(Date.UTC(2017,0,1)/1000-rows[0][0])/DAY):0
   if(offset)rows=rows.slice(offset)
-  if(rows.length<650)throw Error('Need at least 650 complete daily candles')
+  const minimum=h<=30?390:650
+  if(rows.length<minimum)throw Error('Need at least '+minimum+' complete daily candles')
   const ts=states(rows), end=rows.length-1, date=rows[end][0], {price,vol}=ts[end]
   const indices=nearest(ts,end,h)
   const signal=targetAt(ts,indices,end,h,reference,offset)

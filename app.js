@@ -2,6 +2,7 @@
 const $ = id=>document.getElementById(id)
 const {endpoints} = window.TAPE
 const icons = {
+ sol:'<path fill="currentColor" stroke="none" d="M5 3h17l-3.5 4H1.5zm-3.5 7h17l3.5 4H5zm3.5 7h17l-3.5 4H1.5z"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.3"/><rect x="14" y="3" width="7" height="7" rx="1.3"/><rect x="3" y="14" width="7" height="7" rx="1.3"/><rect x="14" y="14" width="7" height="7" rx="1.3"/>',
  orbit:'<path d="M10 3c0 6-3 9-8 9 5 0 8 3 8 9 0-6 3-9 8-9-5 0-8-3-8-9Zm9-2v6m-3-3h6m-3 12v5m-2.5-2.5h5"/>',
  bot:'<path d="M12 3v4M2 12v4m20-4v4M9 13v2m6-2v2"/><rect x="4.5" y="7" width="15" height="13" rx="4"/>',
@@ -20,10 +21,11 @@ const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke=
 const icon=name=>'<i data-i="'+name+'">'+svg(name)+'</i>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=svg(el.dataset.i))
 const exchanges=['Coinbase','Binance','Kraken','OKX','Deribit','Bitstamp']
-const feeds=['DefiLlama','mempool.space','Blockstream','CoinPaprika','Alternative.me','ECB']
+const feeds=['DexScreener','DefiLlama','mempool.space','Blockstream','CoinPaprika','Alternative.me','ECB']
 const sources=[...exchanges,...feeds]
 const providerLink=name=>'provider/'+name.toLowerCase().replaceAll('.','-')
 const badges={
+ DexScreener:['#253450','DS'],
  Coinbase:['#3975ff','<circle cx="12" cy="12" r="11.6" fill="currentColor"/><rect x="7.65" y="7.65" width="8.7" height="8.7" rx="1.6" fill="#fff"/>'],
  Kraken:['#9574ff','<path fill="currentColor" d="M1 13a11 11 0 1 1 22 0v6a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5A1.7 1.7 0 0 1 1 19Z"/>'],
  OKX:['#f0f4ff','<path fill="currentColor" d="M1 1h7v7H1zm15 0h7v7h-7zM8.5 8.5h7v7h-7zM1 16h7v7H1zm15 0h7v7h-7z"/>'],
@@ -109,7 +111,9 @@ function showDetails(){
  $('details').scrollTop=0
  $('run').onclick=run
 }
+const apiHash=id=>id==='solana'?'solana-tvl':id
 function setHash(id){
+ id=apiHash(id)
  try{history.replaceState(null,'',location.pathname+location.search+(id?'#'+id:''))}catch{location.hash=id}
 }
 const glyphs={
@@ -193,19 +197,19 @@ function section(mode){
  $('directory').hidden=mode!=='apis'
  $('lab').hidden=mode==='apis'
  document.body.classList.toggle('research',mode!=='apis')
- document.title='OpenTape — '+({apis:'Free Trading APIs',outlook:'AI Outlook',bots:'Bot Prompts'})[mode]
+ document.title='OpenTape — '+({apis:'Free Trading APIs',outlook:'AI Outlook',solana:'Solana Memecoins',bots:'Bot Prompts'})[mode]
 }
 async function route(){
  const hash=location.hash.slice(1)
  const version=++routeVersion
  const mode=hash.split(/[/?]/)[0]
- if(mode==='outlook'||mode==='bots'){
+ if(mode==='solana'||mode==='outlook'||mode==='bots'){
   request?.abort()
   section(mode)
   window.scrollTo(0,0)
   $('lab').innerHTML='<p role="status">Loading market data…</p>'
   try{
-   const {mount}=await import('./lab/ui.mjs')
+   const {mount}=mode==='solana'?await import('./solana/ui.mjs'):await import('./lab/ui.mjs')
    if(version===routeVersion)await mount({root:$('lab'),mode,hash,icon,toast,active:()=>version===routeVersion})
   }catch(error){
    if(version===routeVersion)$('lab').innerHTML='<p role="alert">Could not load market data. '+esc(error.message)+'</p><button class="secondary" id="retryLab">Try again</button>'
@@ -214,7 +218,7 @@ async function route(){
  }
  section('apis')
  if(hash==='apis')window.scrollTo(0,0)
- const item=endpoints.find(e=>e.id===hash)
+ const item=endpoints.find(e=>apiHash(e.id)===hash)
  const p=sources.find(n=>providerLink(n)===hash)
  clearFilters()
  selected=item||endpoints.find(e=>e.provider===p)||endpoints[0]
@@ -298,7 +302,7 @@ document.addEventListener('click',async event=>{
  if(d.lang){lang=d.lang;showCode()}
  if(d.copy){
   const base=location.protocol==='file:'?'https://opentape-nekt0.vercel.app/':location.href.split('#')[0]
-  const value=el.id==='copyai'?prompt(selected):d.copy==='provider'?base+'#'+providerLink(provider):d.copy==='share'?base+'#'+selected.id:d.copy==='json'?responseText:$(d.copy).textContent
+  const value=el.id==='copyai'?prompt(selected):d.copy==='provider'?base+'#'+providerLink(provider):d.copy==='share'?base+'#'+apiHash(selected.id):d.copy==='json'?responseText:$(d.copy).textContent
   try{
    await navigator.clipboard.writeText(value)
    const old=el.innerHTML

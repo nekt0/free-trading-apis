@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenTape — Free Trading APIs</title>
-<meta name="description" content="Explore 42 public trading APIs, compare forecasts across 20 crypto markets and test six spot strategies with adjustable risk settings.">
+<meta name="description" content="Explore 48 public trading APIs, explore 11 Solana memecoins, compare forecasts across 20 crypto markets and test six spot strategies with adjustable risk settings.">
 <meta name="theme-color" content="#05070c">
 <link rel="canonical" href="https://opentape-nekt0.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://opentape-nekt0.vercel.app/">
 <meta property="og:title" content="OpenTape — Free Trading APIs">
-<meta property="og:description" content="Explore 42 public endpoints, track forecasts for 20 crypto markets and backtest six strategies with OpenTape MCP.">
+<meta property="og:description" content="Explore 48 public endpoints, rank 11 Solana memecoins and track forecasts for 20 crypto markets and backtest six strategies with OpenTape MCP.">
 <meta property="og:image" content="https://opentape-nekt0.vercel.app/social.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -20,6 +20,7 @@
 <link rel="icon" href="mark.svg"><link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="lab/lab.css">
+<link rel="stylesheet" href="solana/style.css">
 <script src="data.js" defer></script><script src="markets.js" defer></script><script src="app.js" defer></script>
 </head>
 <body>
@@ -29,12 +30,13 @@
 <div class="sections">
 <a href="#apis" data-section="apis"><i data-i="grid"></i>APIs</a>
 <a href="#outlook" data-section="outlook"><i data-i="orbit"></i>AI Outlook</a>
+<a href="#solana" data-section="solana"><i data-i="sol"></i>Solana</a>
 <a href="#bots" data-section="bots"><i data-i="bot"></i>Bot Prompts</a>
 </div>
 <div class="navright">
 <a href="https://x.com/Nekt_0" class="identity" aria-label="Follow @Nekt_0 on X" target="_blank" rel="noopener"><i data-i="x"></i><span>@Nekt_0</span></a>
 <button id="saved" aria-pressed="false"><i data-i="save"></i> Saved <span id="savedcount">0</span></button>
-<a class="secondary" href="https://github.com/nekt0/free-trading-apis" target="_blank" rel="noopener"><i data-i="git"></i> GitHub <i data-i="up"></i></a>
+<a class="secondary" href="https://github.com/nekt0/free-trading-apis/tree/solana-memecoins" target="_blank" rel="noopener"><i data-i="git"></i> GitHub <i data-i="up"></i></a>
 </div></nav></header>
 <main class="wrap">
 <div id="lab" hidden></div>
@@ -42,7 +44,7 @@
 <section id="hero">
 <div class="intro">
 <h1>Free Trading APIs</h1>
-<p>42 endpoints from 12 providers <span><a href="#outlook">20 markets</a> · <a href="#bots">6 strategies</a> · No API key</span></p>
+<p>48 endpoints from 13 providers <span><a href="#outlook">20 markets</a> · <a href="#solana">11 Solana memes</a> · <a href="#bots">6 strategies</a> · No API key</span></p>
 <div class="actions"><button class="primary" id="agent"><i data-i="terminal"></i>Connect MCP</button>
 <a href="catalog.json" download="opentape.json" class="secondary"><i data-i="download"></i>Download JSON</a>
 <button class="tourlink" aria-label="Watch tour" id="watch"><i data-i="play"></i>Watch tour</button></div>
@@ -53,7 +55,7 @@
 <div class="stripnote"><span id="feedtime"></span><span>Coinbase Exchange · 1h candles</span></div>
 </section>
 <section class="tools" aria-label="Find endpoints">
-<label class="search"><i data-i="search"></i><input type="search" placeholder="Search all 42 endpoints or providers…" aria-label="Search endpoints or providers" id="query" autocomplete="off"><kbd>/</kbd></label>
+<label class="search"><i data-i="search"></i><input type="search" placeholder="Search all 48 endpoints or providers…" aria-label="Search endpoints or providers" id="query" autocomplete="off"><kbd>/</kbd></label>
 <div class="filters" id="filters"></div>
 
 </section>
@@ -67,11 +69,11 @@
 <aside id="details" aria-label="Request playground"></aside>
 </section>
 </div>
-<footer><span>OpenTape by <a href="https://x.com/Nekt_0" target="_blank" rel="noopener">@Nekt_0</a></span><a href="https://github.com/nekt0/free-trading-apis#readme" target="_blank" rel="noopener">Documentation ↗</a></footer>
+<footer><span>OpenTape by <a href="https://x.com/Nekt_0" target="_blank" rel="noopener">@Nekt_0</a></span><a href="https://github.com/nekt0/free-trading-apis/tree/solana-memecoins#readme" target="_blank" rel="noopener">Documentation ↗</a></footer>
 </main>
 <dialog id="connect"><div class="dialogtop"><span class="eyebrow">OPENTAPE / MCP</span><button aria-label="Close" data-close><i data-i="close"></i></button></div>
-<h2>Connect via MCP</h2><p>Query 42 endpoints, run outlooks and test strategies locally. Requires Git and Node.js 20+.</p>
-<h3>1. Clone the repository</h3><div class="cmd"><code id="clone">git clone https://github.com/nekt0/free-trading-apis.git</code><button data-copy="clone" aria-label="Copy clone command"><i data-i="copy"></i></button></div>
+<h2>Connect via MCP</h2><p>Query 48 endpoints, run outlooks and test strategies locally. Requires Git and Node.js 20+.</p>
+<h3>1. Clone the repository</h3><div class="cmd"><code id="clone">git clone -b solana-memecoins https://github.com/nekt0/free-trading-apis.git</code><button data-copy="clone" aria-label="Copy clone command"><i data-i="copy"></i></button></div>
 <h3>2. Add the server to your MCP client</h3><p>Set the absolute path to your copy of <code>tape.mjs</code> before copying.</p>
 <input type="text" id="path" placeholder="/absolute/path/free-trading-apis/tape.mjs" aria-label="Absolute path to tape.mjs">
 <div class="cmd"><code id="config"></code><button data-copy="config" aria-label="Copy MCP configuration"><i data-i="copy"></i></button></div>

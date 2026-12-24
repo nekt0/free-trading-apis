@@ -1,9 +1,10 @@
 <p align="center">
-  <a href="https://opentape-nekt0.vercel.app/"><img src="social.png" width="100%" alt="Free Trading APIs by @Nekt_0 · 42 endpoints, 20 markets, six strategies and MCP"></a>
+  <a href="https://opentape-nekt0.vercel.app/"><img src="social.png" width="100%" alt="Free Trading APIs by @Nekt_0 · 48 endpoints, 20 markets, six strategies and MCP"></a>
 </p>
 
 <p align="center">
   <a href="https://opentape-nekt0.vercel.app/"><b>🌐 Playground</b></a> &nbsp;·&nbsp;
+  <a href="#solana-memecoins"><b>Solana Memecoins</b></a> &nbsp;·&nbsp;
   <a href="#market-outlook"><b>AI Outlook</b></a> &nbsp;·&nbsp;
   <a href="#bot-prompts"><b>Bot Prompts</b></a> &nbsp;·&nbsp;
   <a href="#supported-markets"><b>20 coins</b></a> &nbsp;·&nbsp;
@@ -23,9 +24,44 @@
   <sub>Built by <a href="https://x.com/Nekt_0"><b>@Nekt_0</b></a> · Star the repo to find it again · <a href="https://x.com/Nekt_0">Follow on 𝕏</a></sub>
 </p>
 
+## Solana memecoins
+
+[Open the Solana tab](https://opentape-nekt0.vercel.app/#solana) · [DEX Screener APIs](https://opentape-nekt0.vercel.app/#provider/dexscreener) · [Solana network volume](https://opentape-nekt0.vercel.app/#sol-dex-volume)
+
+[![Solana memecoins in OpenTape. AI price forecasts, 24h volume rankings and public Solana APIs by @Nekt_0](assets/solana-release.jpg)](https://opentape-nekt0.vercel.app/#solana)
+
+Compare **11 Solana memecoins** by 24-hour pool volume, liquidity or price change. Click a token to inspect its mint, pool, buy and sell counts and **1, 7 or 30 day** forecast. You can use the full dashboard without connecting a wallet.
+
+| Start here | Markets |
+| --- | --- |
+| Day | [BONK](https://opentape-nekt0.vercel.app/#solana/BONK/1) · [WIF](https://opentape-nekt0.vercel.app/#solana/WIF/1) · [POPCAT](https://opentape-nekt0.vercel.app/#solana/POPCAT/1) · [PENGU](https://opentape-nekt0.vercel.app/#solana/PENGU/1) |
+| Week | [FARTCOIN](https://opentape-nekt0.vercel.app/#solana/FARTCOIN/7) · [TRUMP](https://opentape-nekt0.vercel.app/#solana/TRUMP/7) · [MOODENG](https://opentape-nekt0.vercel.app/#solana/MOODENG/7) · [GIGA](https://opentape-nekt0.vercel.app/#solana/GIGA/7) |
+| Month | [PNUT](https://opentape-nekt0.vercel.app/#solana/PNUT/30) · [USELESS](https://opentape-nekt0.vercel.app/#solana/USELESS/30) · [TROLL](https://opentape-nekt0.vercel.app/#solana/TROLL/30) |
+
+**Read the ranking.** The [watchlist](solana/tokens.mjs) matches Coinbase USD markets with Solana mint addresses. [DEX Screener](https://docs.dexscreener.com/api/reference) returns pool quotes. For each mint OpenTape chooses the highest 24h USD volume among returned pairs with liquidity. This ranks individual pools within the list. [DefiLlama](https://api-docs.defillama.com/) supplies the separate network-wide figure.
+
+**Read the chart.** The [nearest-neighbor model](lab/model.mjs) compares volatility, momentum and drawdown using completed [Coinbase USD candles](https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles). Each target refers to a UTC daily close. The displayed change uses the last completed close as its starting price. A DEX quote can differ. Check past error against the unchanged-price baseline and note the sample count. The band can miss large moves.
+
+**Check the mint.** Copy the address from the selected token and compare it with the [Solana explorer](https://explorer.solana.com/). Check the quote token and liquidity before comparing pools with identical ticker symbols. No wallet credentials, swap signing or trade execution are used.
+
+```sh
+git clone -b solana-memecoins https://github.com/nekt0/free-trading-apis.git
+cd free-trading-apis
+node tape.mjs list Solana
+node tape.mjs get sol-bonk
+node tape.mjs outlook WIF 7
+node --test test.mjs solana/test.mjs
+```
+
+**Try this with OpenTape MCP**
+
+> Use market_get with sol-pools to rank the returned Solana pools by volume.h24. Give me each top-three mint, quote token, liquidity in USD and source time. Run market_outlook for each ticker at horizons 1 and 7. Report the UTC close used, target, middle range and historical error versus a flat price. Flag stale results and skip missing observations.
+
+The [six new requests](solana/markets.mjs) cover the watchlist, individual BONK, WIF, PENGU and FARTCOIN pool lists, and network DEX volume. If a provider is unavailable the tab keeps the last dated snapshot visible. Select **Refresh** to retry.
+
 ## Quick start
 
-**OpenTape** brings **42 public endpoints from 12 providers**, **20 crypto markets** and **six spot strategies** into one browser workspace. Try an API, inspect a forecast and turn a backtest into a build prompt for your coding agent.
+**OpenTape** brings **48 public endpoints from 13 providers**, **20 crypto markets**, **11 Solana memecoins** and **six spot strategies** into one browser workspace. Try an API, inspect a forecast and turn a backtest into a build prompt for your coding agent.
 
 The providers publish these specific requests without requiring an API key. You can fetch quotes, order books and blockchain data without signing in. Each provider sets its own rate limits, regional access and data terms.
 
@@ -48,7 +84,7 @@ curl -fsSL 'https://api.exchange.coinbase.com/products/BTC-USD/ticker'
 For the full toolkit, clone the repository and run any of these commands with **Node.js 20+**. There are no packages to install.
 
 ```sh
-git clone https://github.com/nekt0/free-trading-apis.git
+git clone -b solana-memecoins https://github.com/nekt0/free-trading-apis.git
 cd free-trading-apis
 node tape.mjs list futures
 node tape.mjs get funding
@@ -204,7 +240,7 @@ Research background includes [Hudson and Urquhart on technical rules](https://li
 | Spot | 21 | [Candles](https://opentape-nekt0.vercel.app/#btc-candles) · [Depth](https://opentape-nekt0.vercel.app/#depth) | Candle order and timestamp units vary by venue. |
 | Futures | 9 | [Funding](https://opentape-nekt0.vercel.app/#funding) · [Open interest](https://opentape-nekt0.vercel.app/#interest) | Compare the contract and period before comparing rates. |
 | On-chain | 5 | [Fees](https://opentape-nekt0.vercel.app/#fees) · [Hashrate](https://opentape-nekt0.vercel.app/#hashrate) | A fee rate in sat/vB needs transaction size to get the total. |
-| DeFi | 3 | [Solana](https://opentape-nekt0.vercel.app/#solana) · [Ethereum](https://opentape-nekt0.vercel.app/#ethereum) | Align observation dates before comparing TVL. |
+| DeFi | 9 | [Solana](https://opentape-nekt0.vercel.app/#solana-tvl) · [Ethereum](https://opentape-nekt0.vercel.app/#ethereum) | Align observation dates before comparing TVL. |
 | Insights | 4 | [Sentiment](https://opentape-nekt0.vercel.app/#sentiment) · [EUR/USD](https://opentape-nekt0.vercel.app/#eur-usd) | Publication time and retrieval time can differ. |
 
 ## Examples
@@ -276,7 +312,8 @@ Select a provider below to open its workspace, or select a request to jump strai
 
 | Provider | Requests | Open a request | Reference |
 | --- | ---: | --- | --- |
-| [**DefiLlama**](https://opentape-nekt0.vercel.app/#provider/defillama) | 3 | [TVL by chain](https://opentape-nekt0.vercel.app/#chains) · [Solana TVL history](https://opentape-nekt0.vercel.app/#solana) · [Ethereum TVL history](https://opentape-nekt0.vercel.app/#ethereum) | [Docs ↗](https://api-docs.defillama.com/) |
+| [**DEX Screener**](https://opentape-nekt0.vercel.app/#provider/dexscreener) | 5 | [Watchlist](https://opentape-nekt0.vercel.app/#sol-pools) · [BONK](https://opentape-nekt0.vercel.app/#sol-bonk) · [WIF](https://opentape-nekt0.vercel.app/#sol-wif) · [PENGU](https://opentape-nekt0.vercel.app/#sol-pengu) · [FARTCOIN](https://opentape-nekt0.vercel.app/#sol-fartcoin) | [Docs ↗](https://docs.dexscreener.com/api/reference) |
+| [**DefiLlama**](https://opentape-nekt0.vercel.app/#provider/defillama) | 4 | [Solana DEX volume](https://opentape-nekt0.vercel.app/#sol-dex-volume) · [TVL by chain](https://opentape-nekt0.vercel.app/#chains) · [Solana TVL history](https://opentape-nekt0.vercel.app/#solana-tvl) · [Ethereum TVL history](https://opentape-nekt0.vercel.app/#ethereum) | [Docs ↗](https://api-docs.defillama.com/) |
 | [**mempool.space**](https://opentape-nekt0.vercel.app/#provider/mempool-space) | 4 | [Bitcoin fee estimates](https://opentape-nekt0.vercel.app/#fees) · [Bitcoin block height](https://opentape-nekt0.vercel.app/#height) · [Bitcoin hashrate](https://opentape-nekt0.vercel.app/#hashrate) · [Difficulty adjustment](https://opentape-nekt0.vercel.app/#difficulty) | [Docs ↗](https://mempool.space/docs/api/rest) |
 | [**Blockstream**](https://opentape-nekt0.vercel.app/#provider/blockstream) | 1 | [Fees by block target](https://opentape-nekt0.vercel.app/#fee-targets) | [Docs ↗](https://github.com/Blockstream/esplora/blob/master/API.md) |
 | [**CoinPaprika**](https://opentape-nekt0.vercel.app/#provider/coinpaprika) | 2 | [Global crypto market](https://opentape-nekt0.vercel.app/#global) · [Bitcoin market cap](https://opentape-nekt0.vercel.app/#bitcoin) | [Docs ↗](https://docs.coinpaprika.com/) |

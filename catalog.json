@@ -502,5 +502,77 @@
     "guide": "Keep the provider update time with each figure. Credit CoinPaprika.",
     "docs": "https://docs.coinpaprika.com/",
     "checked": "2026-12-18T16:44:29.389Z"
+  },
+  {
+    "id": "sol-pools",
+    "name": "Solana memecoin pool quotes",
+    "category": "DeFi",
+    "provider": "DexScreener",
+    "url": "https://api.dexscreener.com/tokens/v1/solana/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump,63LfDmNb3MQ8mw9MtZ2To9bEA2M71kZUUGq5tiJxcqj9,ED5nyyWEzpPPiWimP8vYm7sD7TD3LAt3Q3gRTWHzPJBY,2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv,2qEHjDLDLbuBgRYvsxhc5D6uDWAivNFZGan56P1tpump,7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr,5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2,6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN,Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk,EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "field": "[0].volume.h24",
+    "description": "USD quotes, 24-hour volume and liquidity for 11 Solana meme tokens.",
+    "guide": "Join by baseToken.address, never by ticker. Volume is per returned pair. Sort by volume.h24 and keep the pool address.",
+    "docs": "https://docs.dexscreener.com/api/reference",
+    "checked": "2026-12-24T22:15:57.363Z"
+  },
+  {
+    "id": "sol-bonk",
+    "name": "BONK / Solana pools",
+    "category": "DeFi",
+    "provider": "DexScreener",
+    "url": "https://api.dexscreener.com/token-pairs/v1/solana/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+    "field": "[0].liquidity.usd",
+    "description": "Explore BONK pairs and liquidity across Solana trading venues.",
+    "guide": "Filter by mint and quote token. Compare priceUsd, volume.h24 and liquidity.usd for each pairAddress. These are pool quotes, not executable swap prices.",
+    "docs": "https://docs.dexscreener.com/api/reference",
+    "checked": "2026-12-24T22:15:57.363Z"
+  },
+  {
+    "id": "sol-wif",
+    "name": "WIF / Solana pools",
+    "category": "DeFi",
+    "provider": "DexScreener",
+    "url": "https://api.dexscreener.com/token-pairs/v1/solana/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+    "field": "[0].liquidity.usd",
+    "description": "Explore WIF pairs and liquidity across Solana trading venues.",
+    "guide": "Filter by mint and quote token. Compare priceUsd, volume.h24 and liquidity.usd for each pairAddress. These are pool quotes, not executable swap prices.",
+    "docs": "https://docs.dexscreener.com/api/reference",
+    "checked": "2026-12-24T22:15:57.363Z"
+  },
+  {
+    "id": "sol-pengu",
+    "name": "PENGU / Solana pools",
+    "category": "DeFi",
+    "provider": "DexScreener",
+    "url": "https://api.dexscreener.com/token-pairs/v1/solana/2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+    "field": "[0].liquidity.usd",
+    "description": "Explore PENGU pairs and liquidity across Solana trading venues.",
+    "guide": "Filter by mint and quote token. Compare priceUsd, volume.h24 and liquidity.usd for each pairAddress. These are pool quotes, not executable swap prices.",
+    "docs": "https://docs.dexscreener.com/api/reference",
+    "checked": "2026-12-24T22:15:57.363Z"
+  },
+  {
+    "id": "sol-fartcoin",
+    "name": "FARTCOIN / Solana pools",
+    "category": "DeFi",
+    "provider": "DexScreener",
+    "url": "https://api.dexscreener.com/token-pairs/v1/solana/9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+    "field": "[0].liquidity.usd",
+    "description": "Explore FARTCOIN pairs and liquidity across Solana trading venues.",
+    "guide": "Filter by mint and quote token. Compare priceUsd, volume.h24 and liquidity.usd for each pairAddress. These are pool quotes, not executable swap prices.",
+    "docs": "https://docs.dexscreener.com/api/reference",
+    "checked": "2026-12-24T22:15:57.363Z"
+  },
+  {
+    "id": "sol-dex-volume",
+    "name": "Solana DEX volume",
+    "provider": "DefiLlama",
+    "category": "DeFi",
+    "url": "https://api.llama.fi/overview/dexs/Solana?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true",
+    "field": "total24h",
+    "description": "Solana trading volume across tracked decentralized exchanges.",
+    "guide": "Compare total24h with total48hto24h. Values are in USD and the network total covers more than meme tokens.",
+    "docs": "https://api-docs.defillama.com/",
+    "checked": "2026-12-24T22:15:57.363Z"
   }
 ]
