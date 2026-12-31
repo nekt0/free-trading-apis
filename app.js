@@ -20,10 +20,11 @@ const svg=name=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke=
 const icon=name=>'<i data-i="'+name+'">'+svg(name)+'</i>'
 document.querySelectorAll('[data-i]').forEach(el=>el.innerHTML=svg(el.dataset.i))
 const exchanges=['Coinbase','Binance','Kraken','OKX','Deribit','Bitstamp']
-const feeds=['DefiLlama','mempool.space','Blockstream','CoinPaprika','Alternative.me','ECB']
+const feeds=['DefiLlama','Bitpont','mempool.space','Blockstream','CoinPaprika','Alternative.me','ECB']
 const sources=[...exchanges,...feeds]
 const providerLink=name=>'provider/'+name.toLowerCase().replaceAll('.','-')
 const badges={
+ Bitpont:['#174b59','BP'],
  Coinbase:['#3975ff','<circle cx="12" cy="12" r="11.6" fill="currentColor"/><rect x="7.65" y="7.65" width="8.7" height="8.7" rx="1.6" fill="#fff"/>'],
  Kraken:['#9574ff','<path fill="currentColor" d="M1 13a11 11 0 1 1 22 0v6a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5a1.7 1.7 0 0 1-3.4 0v-5a.625.625 0 1 0-1.25 0v5A1.7 1.7 0 0 1 1 19Z"/>'],
  OKX:['#f0f4ff','<path fill="currentColor" d="M1 1h7v7H1zm15 0h7v7h-7zM8.5 8.5h7v7h-7zM1 16h7v7H1zm15 0h7v7h-7z"/>'],

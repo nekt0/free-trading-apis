@@ -15,14 +15,29 @@ test('catalog and web bundle agree',()=>{
   const context={window:{}}
   vm.runInNewContext(read('data.js'),context)
   assert.equal(JSON.stringify(context.window.TAPE.endpoints),JSON.stringify(catalog))
-  assert.equal(new Set(catalog.map(e=>e.id)).size,42)
-  assert.equal(new Set(catalog.map(e=>e.provider)).size,12)
+  assert.equal(new Set(catalog.map(e=>e.id)).size,44)
+  assert.equal(new Set(catalog.map(e=>e.provider)).size,13)
   for(const e of catalog){
     const u=new URL(e.url)
     assert.equal(u.protocol,'https:')
     assert(!u.username&&!u.password)
     assert(e.field&&e.guide&&e.docs)
   }
+})
+test('USDC reserves preserve zero rates and reject missing observations and wrong networks',async t=>{
+  const {get}=await import('./tape.mjs')
+  const snapshot={resource:'aave.reserve',state:'available',observedAt:1700000000000,
+    data:{slug:'base',symbol:'USDC',apy:0,variableBorrowApr:4.25}}
+  t.mock.method(globalThis,'fetch',async()=>Response.json(snapshot))
+  const result=await get('aave-usdc-base')
+  assert.equal(result.field,'data.apy')
+  assert.equal(result.data.data.apy,0)
+  assert.equal(result.data.data.variableBorrowApr,4.25)
+  await assert.rejects(get('aave-usdc-ethereum'),/mismatched/)
+  snapshot.data.slug='ethereum'
+  assert.equal((await get('aave-usdc-ethereum')).data.data.slug,'ethereum')
+  snapshot.observedAt=null
+  await assert.rejects(get('aave-usdc-ethereum'),/Unavailable/)
 })
 test('MCP handshake, search and unknown input handling',()=>{
   const input=[
