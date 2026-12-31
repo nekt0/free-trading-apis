@@ -18,6 +18,10 @@ function validate(e, data) {
   if (data?.error?.message || data?.error?.length || (e.provider === 'OKX' && data.code !== '0'))
     throw Error('Provider error: '+JSON.stringify(data.error || data.msg).slice(0,160))
   if (data == null || Array.isArray(data) && !data.length) throw Error('No observations')
+  if (e.provider === 'Bitpont' && (data.resource !== 'aave.reserve' || data.state !== 'available' ||
+      data.data?.slug !== new URL(e.url).searchParams.get('network') || data.data.symbol !== 'USDC' ||
+      !Number.isFinite(data.data.apy) || !Number.isSafeInteger(data.observedAt)))
+    throw Error('Unavailable or mismatched USDC reserve')
   const field = e.field === '$' ? data : e.field.match(/\w+/g).reduce((v,k)=>v?.[k],data)
   if (field == null || field === '') throw Error('Missing field '+e.field)
 }

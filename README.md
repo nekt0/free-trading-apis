@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://opentape-nekt0.vercel.app/"><img src="social.png" width="100%" alt="Free Trading APIs by @Nekt_0 · 42 endpoints, 20 markets, six strategies and MCP"></a>
+  <a href="https://opentape-nekt0.vercel.app/"><img src="social.png" width="100%" alt="Free Trading APIs by @Nekt_0 · 44 endpoints, 20 markets, six strategies and MCP"></a>
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 
 ## Quick start
 
-**OpenTape** brings **42 public endpoints from 12 providers**, **20 crypto markets** and **six spot strategies** into one browser workspace. Try an API, inspect a forecast and turn a backtest into a build prompt for your coding agent.
+**OpenTape** brings **44 public endpoints from 13 providers**, **20 crypto markets** and **six spot strategies** into one browser workspace. Try an API, inspect a forecast and turn a backtest into a build prompt for your coding agent.
 
 The providers publish these specific requests without requiring an API key. You can fetch quotes, order books and blockchain data without signing in. Each provider sets its own rate limits, regional access and data terms.
 
@@ -277,6 +277,7 @@ Select a provider below to open its workspace, or select a request to jump strai
 | Provider | Requests | Open a request | Reference |
 | --- | ---: | --- | --- |
 | [**DefiLlama**](https://opentape-nekt0.vercel.app/#provider/defillama) | 3 | [TVL by chain](https://opentape-nekt0.vercel.app/#chains) · [Solana TVL history](https://opentape-nekt0.vercel.app/#solana) · [Ethereum TVL history](https://opentape-nekt0.vercel.app/#ethereum) | [Docs ↗](https://api-docs.defillama.com/) |
+| [**Bitpont**](https://opentape-nekt0.vercel.app/#provider/bitpont) | 2 | [USDC reserve on Base](https://opentape-nekt0.vercel.app/#aave-usdc-base) · [USDC reserve on Ethereum](https://opentape-nekt0.vercel.app/#aave-usdc-ethereum) | [Base ↗](https://www.bitpont.com/earn/base/aave/usdc/) · [Ethereum ↗](https://www.bitpont.com/earn/ethereum/aave/usdc/) |
 | [**mempool.space**](https://opentape-nekt0.vercel.app/#provider/mempool-space) | 4 | [Bitcoin fee estimates](https://opentape-nekt0.vercel.app/#fees) · [Bitcoin block height](https://opentape-nekt0.vercel.app/#height) · [Bitcoin hashrate](https://opentape-nekt0.vercel.app/#hashrate) · [Difficulty adjustment](https://opentape-nekt0.vercel.app/#difficulty) | [Docs ↗](https://mempool.space/docs/api/rest) |
 | [**Blockstream**](https://opentape-nekt0.vercel.app/#provider/blockstream) | 1 | [Fees by block target](https://opentape-nekt0.vercel.app/#fee-targets) | [Docs ↗](https://github.com/Blockstream/esplora/blob/master/API.md) |
 | [**CoinPaprika**](https://opentape-nekt0.vercel.app/#provider/coinpaprika) | 2 | [Global crypto market](https://opentape-nekt0.vercel.app/#global) · [Bitcoin market cap](https://opentape-nekt0.vercel.app/#bitcoin) | [Docs ↗](https://docs.coinpaprika.com/) |

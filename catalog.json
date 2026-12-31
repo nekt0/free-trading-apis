@@ -502,5 +502,29 @@
     "guide": "Keep the provider update time with each figure. Credit CoinPaprika.",
     "docs": "https://docs.coinpaprika.com/",
     "checked": "2026-12-18T16:44:29.389Z"
+  },
+  {
+    "id": "aave-usdc-base",
+    "name": "USDC reserve on Base",
+    "category": "DeFi",
+    "provider": "Bitpont",
+    "url": "https://www.bitpont.com/api/v1/read/aave.reserve?network=base",
+    "field": "data.apy",
+    "description": "Aave V3 USDC supply APY and variable borrow APR on Base.",
+    "guide": "Check state, observedAt (Unix ms), active, paused, frozen and borrowEnabled. Both data.apy and data.variableBorrowApr are percentages. Compare APY with APY at similar observation times. Rates can change.",
+    "docs": "https://www.bitpont.com/earn/base/aave/usdc/",
+    "checked": "2026-12-31T06:57:18.911Z"
+  },
+  {
+    "id": "aave-usdc-ethereum",
+    "name": "USDC reserve on Ethereum",
+    "category": "DeFi",
+    "provider": "Bitpont",
+    "url": "https://www.bitpont.com/api/v1/read/aave.reserve?network=ethereum",
+    "field": "data.apy",
+    "description": "Aave V3 USDC supply APY and variable borrow APR on Ethereum.",
+    "guide": "Check state, observedAt (Unix ms), active, paused, frozen and borrowEnabled. Both data.apy and data.variableBorrowApr are percentages. Compare APY with APY at similar observation times. Rates can change.",
+    "docs": "https://www.bitpont.com/earn/ethereum/aave/usdc/",
+    "checked": "2026-12-31T06:57:19.205Z"
   }
 ]
